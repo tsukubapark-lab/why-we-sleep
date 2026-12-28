@@ -3280,5 +3280,38 @@ applyLang();
 })();
 </script>
 
+<script id="dev-top-credit-js">
+(function() {
+  var L = {
+    ko: "by Insung Park (박인성) · SomnoMetabolism Lab",
+    en: "by Insung Park · SomnoMetabolism Lab",
+    ja: "by Insung Park（朴 寅成）· SomnoMetabolism Lab"
+  };
+  function mount() {
+    var h1 = document.getElementById("heroTitle");
+    if (!h1 || document.getElementById("devTopCredit")) return;
+    if (!document.getElementById("dev-top-credit-css")) {
+      var st = document.createElement("style");
+      st.id = "dev-top-credit-css";
+      st.textContent = "#devTopCredit{margin-top:5px;font-size:11.5px;font-weight:600;letter-spacing:0.01em;line-height:1.45;color:rgba(242,243,255,0.64);text-shadow:0 1px 6px rgba(0,0,0,0.35);}" +
+        "@media (prefers-color-scheme: light){#devTopCredit{color:rgba(242,243,255,0.68);}}";
+      document.head.appendChild(st);
+    }
+    var el = document.createElement("div");
+    el.id = "devTopCredit";
+    h1.insertAdjacentElement("afterend", el);
+  }
+  function sync() {
+    var el = document.getElementById("devTopCredit");
+    if (!el) return;
+    var l = (localStorage.getItem("sleep:lang") || "ko").toLowerCase();
+    el.textContent = L[l] || L.ko;
+  }
+  function init() { mount(); sync(); }
+  init();
+  document.addEventListener("click", function() { setTimeout(sync, 90); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+})();
+</script>
 </body>
 </html>

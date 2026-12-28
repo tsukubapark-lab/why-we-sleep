@@ -665,6 +665,18 @@ html[lang="ja"] td {
   text-wrap: balance;
 }
 </style>
+<style id="light-scheme-dark-palette">
+/* The app uses the nocturnal glass canvas (#08090F) in all schemes; mirror the dark palette
+   variables in light mode so .panel surfaces and text stay legible on light-mode devices. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #0D0E17; --surface: #161826; --surface-2: #222538; --text: #EEEDF7; --muted: #A1A0BA; --border: #2B2F47;
+    --indigo: #8A86FF; --indigo-soft: #232248; --teal: #4CC5D6; --teal-soft: #133138;
+    --good: #4AD19C; --good-soft: #143229; --warn: #F4B15B; --warn-soft: #352714;
+    --alert: #F27588; --alert-soft: #3A1B22;
+  }
+}
+</style>
 </head>
 <body>
 <div class="wrap">

@@ -1,0 +1,3284 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0D0E17">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Why we sleep?">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>수면·컨디션 트래커</title>
+<style>
+  :root {
+    --bg: #F3F2F8;
+    --surface: #FFFFFF;
+    --surface-2: #ECEAF5;
+    --text: #181726;
+    --muted: #5C5A73;
+    --border: #DCD9EA;
+    --indigo: #5550D6;
+    --indigo-soft: #E9E8FC;
+    --teal: #1D8A99;
+    --teal-soft: #E1F3F5;
+    --good: #16805A;
+    --good-soft: #E3F6EE;
+    --warn: #B8650A;
+    --warn-soft: #FEF2E2;
+    --alert: #C0354A;
+    --alert-soft: #FDECEF;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0D0E17;
+      --surface: #161826;
+      --surface-2: #222538;
+      --text: #EEEDF7;
+      --muted: #A1A0BA;
+      --border: #2B2F47;
+      --indigo: #8A86FF;
+      --indigo-soft: #232248;
+      --teal: #4CC5D6;
+      --teal-soft: #133138;
+      --good: #4AD19C;
+      --good-soft: #143229;
+      --warn: #F4B15B;
+      --warn-soft: #352714;
+      --alert: #F27588;
+      --alert-soft: #3A1B22;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    line-height: 1.48;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 920px; margin: 0 auto;
+    padding: 14px 14px calc(44px + env(safe-area-inset-bottom));
+  }
+
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .anim-in {
+    animation: riseIn 0.44s var(--ease-out) both;
+    animation-delay: var(--d, 0ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .anim-in { animation: none; }
+    * { transition: none !important; }
+  }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #101224;
+    border: 1px solid rgba(165, 168, 255, 0.22);
+    margin-bottom: 12px;
+    min-height: 170px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .hero-video {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover; pointer-events: none;
+  }
+  .hero-scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(112deg, rgba(11,13,28,0.84) 0%, rgba(14,16,36,0.54) 56%, rgba(11,13,28,0.28) 100%);
+    pointer-events: none;
+  }
+  .hero-top {
+    position: relative; z-index: 2;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 10px; padding: 16px 16px 8px;
+  }
+  .hero-title-wrap { min-width: 0; }
+  .hero-kicker { font-size: 11px; font-weight: 700; color: #B4B2FF; letter-spacing: 0.08em; }
+  .hero h1 { margin: 4px 0 4px; font-size: 22px; font-weight: 800; color: #F6F6FF; letter-spacing: -0.02em; }
+  .hero-sub { font-size: 12.5px; color: rgba(235,236,255,0.82); margin: 0; }
+
+  .lang-switch {
+    display: inline-flex; align-items: center;
+    background: rgba(16,18,36,0.68);
+    border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 99px; padding: 3px; gap: 2px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    flex-shrink: 0;
+  }
+  .lang-btn {
+    border: 0; background: transparent; color: rgba(236,237,255,0.78);
+    font-size: 11.5px; font-weight: 700; padding: 6px 10px; min-height: 30px; min-width: 34px;
+    border-radius: 99px; cursor: pointer;
+    transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
+  }
+  .lang-btn.active { background: #FFFFFF; color: #181726; }
+
+  .hero-bottom {
+    position: relative; z-index: 2; padding: 8px 16px 14px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .date-pill label { display: block; font-size: 11px; font-weight: 700; color: rgba(226,228,255,0.8); margin-bottom: 4px; }
+  .date-pill input[type="date"] {
+    width: auto; min-width: 158px;
+    background: rgba(16,18,36,0.72); color: #F6F6FF;
+    border: 1px solid rgba(255,255,255,0.26); border-radius: 12px;
+    padding: 8px 11px; font-size: 14px;
+    font-family: "JetBrains Mono", Pretendard, sans-serif; color-scheme: dark;
+  }
+  .hero-badge {
+    font-size: 11.5px; font-weight: 600; color: rgba(235,236,255,0.9);
+    background: rgba(16,18,36,0.56); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 99px; padding: 6px 12px;
+  }
+
+  /* Navigation Tabs */
+  .tabs {
+    display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    padding: 2px 0 10px; min-width: 0;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 0 0 auto;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 99px;
+    padding: 9px 15px;
+    min-height: 40px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out), border-color 0.18s var(--ease-out);
+  }
+  .tab-btn.active {
+    background: var(--indigo);
+    color: #FFFFFF;
+    border-color: var(--indigo);
+  }
+  .tab-view { display: none; }
+  .tab-view.active { display: block; }
+
+  /* Panels & Layout */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 17px;
+    margin-bottom: 13px;
+  }
+  .kicker { font-size: 11px; font-weight: 700; color: var(--indigo); letter-spacing: 0.05em; }
+  .section-title { margin: 3px 0 10px; font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; }
+  .muted-note { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 6px 0 0; }
+  .layout { display: grid; grid-template-columns: 1fr; gap: 13px; }
+  @media (min-width: 740px) {
+    .layout { grid-template-columns: 1.04fr 0.96fr; }
+    .hero { min-height: 188px; }
+  }
+
+  /* Score */
+  .score-top { display: flex; align-items: center; gap: 15px; }
+  .ring-wrap { position: relative; width: 98px; height: 98px; flex-shrink: 0; }
+  .ring-svg { width: 98px; height: 98px; transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 9; }
+  .ring-fg {
+    fill: none; stroke: var(--indigo); stroke-width: 9; stroke-linecap: round;
+    transition: stroke-dashoffset 0.7s var(--ease-out), stroke 0.3s var(--ease-out);
+  }
+  .ring-center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .score-num { font-family: "JetBrains Mono", monospace; font-size: 26px; font-weight: 800; line-height: 1; }
+  .score-grade {
+    margin-top: 3px; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 99px;
+    background: var(--indigo-soft); color: var(--indigo);
+  }
+  .score-meta { flex: 1; min-width: 0; }
+  .score-headline { margin: 0 0 4px; font-size: 15.5px; font-weight: 800; }
+  .score-sub { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+  .breakdown { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 13px; }
+  @media (min-width: 600px) { .breakdown { grid-template-columns: repeat(4, 1fr); } }
+  .b-card { background: var(--surface-2); border-radius: 12px; padding: 9px 11px; }
+  .b-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .b-val { font-family: "JetBrains Mono", monospace; font-size: 14px; font-weight: 800; margin-top: 2px; }
+  .b-bar { height: 4px; border-radius: 99px; background: var(--border); margin-top: 6px; overflow: hidden; }
+  .b-fill { height: 100%; border-radius: 99px; background: var(--indigo); transition: width 0.55s var(--ease-out); }
+
+  .fb-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 13px; }
+  @media (min-width: 680px) { .fb-grid { grid-template-columns: repeat(3, 1fr); } }
+  .fb-card { border-radius: 14px; padding: 11px 13px; font-size: 12.5px; line-height: 1.5; }
+  .fb-card.praise { background: var(--good-soft); }
+  .fb-card.advice { background: var(--indigo-soft); }
+  .fb-card.caution { background: var(--warn-soft); }
+  .fb-head { font-size: 11.5px; font-weight: 800; margin-bottom: 4px; }
+  .fb-card.praise .fb-head { color: var(--good); }
+  .fb-card.advice .fb-head { color: var(--indigo); }
+  .fb-card.caution .fb-head { color: var(--warn); }
+  .fb-card p { margin: 0; }
+
+  /* Form controls */
+  .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .num-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 10px; }
+  @media (min-width: 520px) { .num-grid { grid-template-columns: repeat(4, 1fr); } }
+  label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  input[type="time"], input[type="number"], textarea, select {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 9px 11px;
+    font-size: 14px;
+    min-height: 44px;
+    font-family: "JetBrains Mono", Pretendard, sans-serif;
+  }
+  textarea { font-family: inherit; resize: vertical; min-height: 62px; }
+
+  .summary-grid { margin-top: 11px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (min-width: 520px) { .summary-grid { grid-template-columns: repeat(4, 1fr); } }
+  .duration-pill {
+    background: var(--indigo-soft); color: var(--indigo);
+    border-radius: 12px; padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 2px;
+    font-weight: 700; font-size: 11px;
+  }
+  .duration-pill.mid { background: var(--teal-soft); color: var(--teal); }
+  .duration-pill.good { background: var(--good-soft); color: var(--good); }
+  .duration-val { font-family: "JetBrains Mono", monospace; font-size: 16px; font-weight: 800; }
+
+  .cond-row { display: flex; gap: 6px; margin-top: 5px; }
+  .cond-btn {
+    flex: 1; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 11px; min-height: 42px; font-size: 14px; cursor: pointer; font-weight: 700;
+  }
+  .cond-btn.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 5px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    border-radius: 99px; padding: 8px 12px; min-height: 38px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .chip.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .chip.risk.active { background: var(--warn); color: #fff; border-color: var(--warn); }
+
+  details.csd-more {
+    margin-top: 12px;
+    border: 1px dashed var(--border);
+    border-radius: 13px;
+    padding: 9px 12px;
+    background: var(--bg);
+  }
+  details.csd-more summary {
+    cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--indigo);
+    list-style: none; display: flex; justify-content: space-between; align-items: center;
+  }
+  details.csd-more summary::-webkit-details-marker { display: none; }
+
+  .save-btn {
+    width: 100%; margin-top: 13px; border: 0; border-radius: 12px;
+    background: var(--indigo); color: #fff; min-height: 46px; padding: 11px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .save-btn.secondary {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  }
+
+  /* Metrics Grid (Rhythm) */
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+  @media (min-width: 620px) { .stat-grid { grid-template-columns: repeat(3, 1fr); } }
+  .stat-box {
+    background: var(--surface-2); border-radius: 13px; padding: 11px 12px;
+  }
+  .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .stat-val { font-family: "JetBrains Mono", monospace; font-size: 19px; font-weight: 800; margin-top: 3px; }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .sjl-box { background: var(--surface-2); border-radius: 14px; padding: 13px 14px; }
+  .sjl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .sjl-label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .sjl-val { font-family: "JetBrains Mono", monospace; font-size: 20px; font-weight: 800; color: var(--indigo); }
+  .sjl-grid { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sjl-stat {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;
+  }
+  .sjl-stat b { font-family: "JetBrains Mono", monospace; font-size: 13.5px; }
+  .sjl-note { margin-top: 9px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .sjl-note strong { color: var(--text); }
+
+  /* Actogram */
+  .actogram-wrap { overflow-x: auto; min-width: 0; margin-top: 8px; }
+
+  /* Insights */
+  .factor-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .factor-row:last-child { border-bottom: 0; }
+  .badge-pos { background: var(--good-soft); color: var(--good); font-weight: 700; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-family: "JetBrains Mono", monospace; }
+  .badge-neg { background: var(--alert-soft); color: var(--alert); font-weight: 700; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-family: "JetBrains Mono", monospace; }
+  .badge-neu { background: var(--surface-2); color: var(--muted); font-weight: 700; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-family: "JetBrains Mono", monospace; }
+
+  /* Checklists */
+  .kss-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-top: 8px; }
+  .kss-btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 10px; min-height: 44px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+    font-family: "JetBrains Mono", monospace;
+  }
+  .kss-btn.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+  .q-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .q-item:last-child { border-bottom: 0; }
+  .q-btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .q-btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    border-radius: 8px; padding: 6px 9px; min-height: 36px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .q-btn.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+  /* Experiment */
+  .exp-card {
+    border: 1px solid var(--border); background: var(--surface-2);
+    border-radius: 14px; padding: 12px 13px; cursor: pointer;
+    transition: border-color 0.18s var(--ease-out), background 0.18s var(--ease-out);
+  }
+  .exp-card.active { border-color: var(--indigo); background: var(--indigo-soft); }
+  .exp-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; }
+  @media (min-width: 600px) { .exp-grid { grid-template-columns: repeat(2, 1fr); } }
+  .exp-assign {
+    margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--surface-2); border-radius: 13px; padding: 12px 14px; flex-wrap: wrap;
+  }
+  .exp-arm {
+    font-size: 12.5px; font-weight: 800; padding: 5px 12px; border-radius: 99px;
+    background: var(--indigo); color: #fff;
+  }
+  .exp-arm.b { background: var(--teal); }
+
+  .day-tag {
+    display: inline-block; font-size: 10.5px; font-weight: 700;
+    padding: 1px 6px; border-radius: 99px; margin-left: 5px;
+    background: var(--indigo-soft); color: var(--indigo); vertical-align: middle;
+  }
+  .day-tag.we { background: var(--teal-soft); color: var(--teal); }
+  .chart-wrap { margin-top: 10px; min-width: 0; }
+  .hist-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; gap: 8px;
+  }
+  .hist-item:last-child { border-bottom: 0; }
+  .mono { font-family: "JetBrains Mono", monospace; }
+  .info-box {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 13px; font-size: 12px; color: var(--muted); line-height: 1.55;
+  }
+  .fb-card {
+    margin-top: 12px; border-radius: 14px; padding: 13px 14px; border: 1px solid var(--line);
+    background: var(--surface-2); transition: transform .18s ease, opacity .18s ease;
+    animation: fbFade .2s ease-out;
+  }
+  .fb-card.good { border-color: rgba(22,163,74,.35); background: rgba(22,163,74,.08); }
+  .fb-card.warn { border-color: rgba(217,119,6,.35); background: rgba(217,119,6,.08); }
+  .fb-card.alert { border-color: rgba(220,38,38,.35); background: rgba(220,38,38,.08); }
+  .fb-card.info { border-color: rgba(91,108,255,.32); background: rgba(91,108,255,.07); }
+  .fb-head { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; color: var(--text); }
+  .fb-pill {
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; color: #fff;
+    background: var(--accent); flex-shrink: 0;
+  }
+  .fb-card.good .fb-pill { background: var(--good); }
+  .fb-card.warn .fb-pill { background: var(--warn); }
+  .fb-card.alert .fb-pill { background: var(--alert); }
+  .fb-body { margin-top: 6px; font-size: 13px; line-height: 1.55; color: var(--text); }
+  .fb-next {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line);
+    font-size: 12.5px; line-height: 1.55; color: var(--muted);
+  }
+  .fb-next strong { color: var(--text); }
+  @keyframes fbFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .trend-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 8px; }
+  @media (min-width: 680px) { .trend-grid { grid-template-columns: 1fr 1fr; } }
+  .trend-card {
+    border: 1px solid var(--border); background: var(--surface-2);
+    border-radius: 14px; padding: 11px 12px;
+  }
+  .trend-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .trend-title { font-size: 12.5px; font-weight: 800; color: var(--text); }
+  .trend-meta { font-size: 11px; color: var(--muted); font-family: "JetBrains Mono", monospace; }
+  .trend-empty { font-size: 12px; color: var(--muted); padding: 10px 0 4px; }
+  .hist-pills { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .hist-pill-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .hist-date { font-family: "JetBrains Mono", monospace; color: var(--muted); font-size: 11.5px; }
+</style>
+<style id="apple-glass-theme">
+  :root {
+    --glass-bg: rgba(255, 255, 255, 0.068);
+    --glass-bg-strong: rgba(255, 255, 255, 0.115);
+    --glass-border: rgba(255, 255, 255, 0.15);
+    --glass-highlight: inset 0 0.75px 0 rgba(255, 255, 255, 0.22), inset 0 -0.5px 0 rgba(255, 255, 255, 0.04);
+    --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+    --apple-blue: #0A84FF;
+    --apple-indigo: #7D7AFF;
+    --apple-mint: #63E6E2;
+    --apple-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
+  }
+  html, body {
+    font-family: var(--apple-font) !important;
+    letter-spacing: -0.015em;
+    font-variant-numeric: tabular-nums;
+    background: #08090F !important;
+    color: rgba(255, 255, 255, 0.94) !important;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(62% 48% at 14% 8%, rgba(94, 92, 230, 0.34), transparent 68%),
+      radial-gradient(56% 42% at 88% 18%, rgba(50, 173, 230, 0.22), transparent 66%),
+      radial-gradient(64% 52% at 50% 92%, rgba(74, 58, 168, 0.22), transparent 72%),
+      #08090F;
+  }
+  .wrap {
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)) !important;
+  }
+  .hero {
+    border-radius: 28px !important;
+    border: 0.75px solid rgba(255, 255, 255, 0.20) !important;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.44), var(--glass-highlight) !important;
+    overflow: hidden;
+  }
+  .hero-scrim {
+    background: linear-gradient(180deg, rgba(10, 12, 22, 0.32) 0%, rgba(10, 12, 22, 0.62) 100%) !important;
+  }
+  .hero h1 {
+    font-family: var(--apple-font) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.03em !important;
+    font-size: 24px !important;
+  }
+  .hero-kicker {
+    font-weight: 600 !important;
+    letter-spacing: 0.04em !important;
+    color: rgba(214, 214, 255, 0.78) !important;
+  }
+  .hero-badge, .lang-switch {
+    background: rgba(255, 255, 255, 0.14) !important;
+    backdrop-filter: blur(22px) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.24) !important;
+    box-shadow: var(--glass-highlight) !important;
+  }
+  .lang-btn.active {
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: #0B0C14 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  }
+  .tabs {
+    padding: 5px !important;
+    gap: 6px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.075) !important;
+    backdrop-filter: blur(26px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow: var(--glass-shadow), var(--glass-highlight) !important;
+  }
+  .tab-btn {
+    border-radius: 999px !important;
+    border: none !important;
+    background: transparent !important;
+    color: rgba(235, 235, 245, 0.72) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.015em !important;
+    transition: transform 0.18s ease, background 0.22s ease, color 0.22s ease !important;
+  }
+  .tab-btn.active {
+    background: rgba(255, 255, 255, 0.20) !important;
+    color: #FFFFFF !important;
+    box-shadow: inset 0 0.75px 0 rgba(255, 255, 255, 0.34), 0 4px 14px rgba(0, 0, 0, 0.28) !important;
+  }
+  .card, section.card, .exp-card {
+    background: var(--glass-bg) !important;
+    backdrop-filter: blur(30px) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(190%) !important;
+    border: 0.5px solid var(--glass-border) !important;
+    border-radius: 24px !important;
+    box-shadow: var(--glass-shadow), var(--glass-highlight) !important;
+  }
+  .cond-btn, .chip, .kss-btn, .q-btn, input, select, textarea {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.15) !important;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12) !important;
+    color: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease !important;
+  }
+  .cond-btn:active, .chip:active, .kss-btn:active, .q-btn:active, .tab-btn:active {
+    transform: scale(0.96) !important;
+  }
+  .cond-btn.active, .kss-btn.active {
+    background: linear-gradient(180deg, rgba(125, 122, 255, 0.92), rgba(94, 92, 230, 0.88)) !important;
+    border-color: rgba(255, 255, 255, 0.32) !important;
+    box-shadow: 0 6px 18px rgba(94, 92, 230, 0.38), inset 0 0.75px 0 rgba(255, 255, 255, 0.36) !important;
+    color: #fff !important;
+  }
+  .chip.active, .q-btn.active {
+    background: linear-gradient(180deg, rgba(99, 230, 226, 0.88), rgba(45, 185, 200, 0.86)) !important;
+    border-color: rgba(255, 255, 255, 0.34) !important;
+    box-shadow: 0 6px 18px rgba(50, 173, 230, 0.34), inset 0 0.75px 0 rgba(255, 255, 255, 0.42) !important;
+    color: #061418 !important;
+    font-weight: 700 !important;
+  }
+  .exp-card.active {
+    background: rgba(125, 122, 255, 0.18) !important;
+    border-color: rgba(145, 142, 255, 0.52) !important;
+  }
+  input, select, textarea { font-size: 16px !important; }
+</style>
+<style id="no-ios-zoom-fix">input,select,textarea{font-size:16px !important;}html,body{touch-action:manipulation;}</style>
+<style id="act-time-fix">
+#view-activity [style*="grid-template-columns"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  align-items: end !important;
+}
+#view-activity input, #view-activity select {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 46px !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+</style>
+<style id="info-collapse-css">
+.info-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(255,255,255,0.28);
+  background: rgba(255,255,255,0.10);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+  opacity: 0.78;
+  padding: 0;
+  transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+}
+@media (prefers-color-scheme: light) {
+  .info-toggle-btn {
+    border-color: rgba(15,23,42,0.2);
+    background: rgba(15,23,42,0.06);
+  }
+}
+.info-toggle-btn.open {
+  opacity: 1;
+  background: rgba(99,230,226,0.22);
+  border-color: rgba(99,230,226,0.6);
+  color: #63E6E2;
+  transform: scale(1.06);
+}
+.info-collapsible {
+  display: none !important;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.06);
+  border-left: 2.5px solid rgba(99,230,226,0.55);
+  font-size: 12.5px;
+  line-height: 1.55;
+  opacity: 0.92;
+}
+@media (prefers-color-scheme: light) {
+  .info-collapsible {
+    background: rgba(15,23,42,0.04);
+  }
+}
+.info-collapsible.open {
+  display: block !important;
+}
+</style>
+<style id="ja-typography-fix">
+html[lang="ja"] body {
+  word-break: auto-phrase;
+  line-break: strict;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  font-feature-settings: "palt" 1;
+  -webkit-font-smoothing: antialiased;
+}
+html[lang="ja"] h1,
+html[lang="ja"] h2,
+html[lang="ja"] h3,
+html[lang="ja"] .section-title,
+html[lang="ja"] .kicker,
+html[lang="ja"] .tab-btn,
+html[lang="ja"] button,
+html[lang="ja"] label,
+html[lang="ja"] th,
+html[lang="ja"] td {
+  word-break: auto-phrase;
+  line-break: strict;
+  text-wrap: balance;
+}
+.tab-btn, button, th {
+  white-space: nowrap;
+}
+.panel button.btn-primary,
+#actSaveBtn {
+  white-space: normal;
+  text-wrap: balance;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Hero -->
+  <section class="hero anim-in" style="--d:0ms;">
+    <img class="hero-video" src="sleep-hero.webp" alt="">
+    <div class="hero-scrim"></div>
+    <div class="hero-top">
+      <div class="hero-title-wrap">
+        <div class="hero-kicker" id="heroKicker">HYPNOMETABOLISM · SLEEP LAB</div>
+        <h1 id="heroTitle">수면·컨디션 트래커</h1>
+        <p class="hero-sub" id="heroSub">Discover what works for your sleep.</p>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="ja">JP</button>
+        <button type="button" class="lang-btn" data-lang="ko">KR</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+    <div class="hero-bottom">
+      <div class="date-pill">
+        <label for="dateInp" id="lblDate">기록 날짜</label>
+        <input type="date" id="dateInp">
+      </div>
+      <span class="hero-badge" id="heroBadge">CSD 수면일지 · SRI · Actogram · N-of-1</span>
+    </div>
+  </section>
+
+  <!-- Tabs -->
+  <nav class="tabs anim-in" style="--d:40ms;" aria-label="Sections">
+    <button type="button" class="tab-btn active" data-tab="home" id="tabHome">홈 · 기록</button>
+    <button type="button" class="tab-btn" data-tab="rhythm" id="tabRhythm">리듬 · SRI</button>
+    <button type="button" class="tab-btn" data-tab="insights" id="tabInsights">요인 분석</button>
+    <button type="button" class="tab-btn" data-tab="check" id="tabCheck">설문 · 졸림</button>
+    <button type="button" class="tab-btn" data-tab="exp" id="tabExp">N-of-1 실험</button>
+    <button type="button" class="tab-btn" data-tab="activity" id="tabActivity">활동 · 예측</button>
+  </nav>
+
+  <!-- TAB 1: HOME -->
+  <div class="tab-view active" id="view-home">
+    <section class="panel anim-in" style="--d:70ms;">
+      <div class="kicker" id="scoreKicker">SLEEP SCORE &amp; COACHING</div>
+      <div class="section-title" id="scoreTitle" style="margin-bottom:10px;">수면 점수 &amp; 맞춤 피드백</div>
+      <div class="score-top">
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 100 100">
+            <circle class="ring-bg" cx="50" cy="50" r="42"></circle>
+            <circle class="ring-fg" id="ringFg" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle>
+          </svg>
+          <div class="ring-center">
+            <span class="score-num" id="scoreNum">--</span>
+            <span class="score-grade" id="scoreGrade">-</span>
+          </div>
+        </div>
+        <div class="score-meta">
+          <h2 class="score-headline" id="scoreHeadline">기록을 기다리고 있어요</h2>
+          <p class="score-sub" id="scoreSub"></p>
+        </div>
+      </div>
+      <div class="breakdown" id="breakdown"></div>
+      <div class="fb-grid" id="fbGrid"></div>
+    </section>
+
+    <div class="layout">
+      <section class="panel anim-in" style="--d:110ms;">
+        <div class="kicker" id="logKicker">SLEEP DIARY (CSD)</div>
+        <h2 class="section-title" id="logTitle">오늘의 수면 기록</h2>
+        <div class="time-row">
+          <div>
+            <label for="bedInp" id="lblBed">취침 시각</label>
+            <input type="time" id="bedInp" value="23:30">
+          </div>
+          <div>
+            <label for="wakeInp" id="lblWake">기상 시각</label>
+            <input type="time" id="wakeInp" value="06:45">
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="duration-pill">
+            <span id="lblTIB">TIB (침대)</span>
+            <span class="duration-val" id="tibText">7h 15m</span>
+          </div>
+          <div class="duration-pill">
+            <span id="lblDur">TST (수면)</span>
+            <span class="duration-val" id="durText">7h 15m</span>
+          </div>
+          <div class="duration-pill good">
+            <span id="lblSE">수면효율 SE</span>
+            <span class="duration-val" id="seText">100%</span>
+          </div>
+          <div class="duration-pill mid">
+            <span id="lblMid">중앙시각 MS</span>
+            <span class="duration-val" id="midText">03:08</span>
+          </div>
+        </div>
+
+        <div style="margin-top:13px;">
+          <label id="lblCond">오늘 컨디션 (1~5)</label>
+          <div class="cond-row" id="condRow">
+            <button type="button" class="cond-btn" data-v="1">1</button>
+            <button type="button" class="cond-btn" data-v="2">2</button>
+            <button type="button" class="cond-btn" data-v="3">3</button>
+            <button type="button" class="cond-btn active" data-v="4">4</button>
+            <button type="button" class="cond-btn" data-v="5">5</button>
+          </div>
+        </div>
+
+        <div style="margin-top:13px;">
+          <label id="lblRoutine">긍정 루틴 · 노출 요인</label>
+          <div class="chips" id="chips">
+            <button type="button" class="chip" data-r="caffeine" id="chipCaffeine">☕ 오후 카페인 오프</button>
+            <button type="button" class="chip" data-r="exercise" id="chipExercise">🏃 가벼운 운동</button>
+            <button type="button" class="chip" data-r="screen" id="chipScreen">📵 취침전 스크린 오프</button>
+            <button type="button" class="chip" data-r="family" id="chipFamily">👨‍👩‍👧 가족 저녁 루틴</button>
+            <button type="button" class="chip risk" data-r="lateMeal" id="chipLateMeal">🍜 늦은 식사(&lt;2h)</button>
+            <button type="button" class="chip risk" data-r="alcohol" id="chipAlcohol">🍷 음주</button>
+          </div>
+        </div>
+
+        <details class="csd-more">
+          <summary><span id="csdToggleLabel">+ 상세 수면지표 (SOL · WASO · 각성 · 낮잠 · 개운함)</span><span>▾</span></summary>
+          <div class="num-grid">
+            <div>
+              <label for="solInp" id="lblSOL">SOL (분)</label>
+              <input type="number" id="solInp" min="0" max="240" placeholder="0">
+            </div>
+            <div>
+              <label for="wasoInp" id="lblWASO">WASO (분)</label>
+              <input type="number" id="wasoInp" min="0" max="360" placeholder="0">
+            </div>
+            <div>
+              <label for="nawInp" id="lblNAW">각성 횟수</label>
+              <input type="number" id="nawInp" min="0" max="30" placeholder="0">
+            </div>
+            <div>
+              <label for="napInp" id="lblNap">낮잠 (분)</label>
+              <input type="number" id="napInp" min="0" max="240" placeholder="0">
+            </div>
+          </div>
+          <div class="time-row" style="margin-top:9px;">
+            <div>
+              <label for="refreshInp" id="lblRefresh">개운함 (0~100)</label>
+              <input type="number" id="refreshInp" min="0" max="100" placeholder="75">
+            </div>
+            <div>
+              <label for="stressInp" id="lblStress">스트레스 (1~5)</label>
+              <input type="number" id="stressInp" min="1" max="5" placeholder="3">
+            </div>
+          </div>
+        </details>
+
+        <div style="margin-top:12px;">
+          <label for="memoInp" id="lblMemo">메모</label>
+          <textarea id="memoInp" placeholder="각성 이유, 피로감, 특이사항..."></textarea>
+        </div>
+        <button type="button" class="save-btn" id="saveBtn">오늘 기록 저장</button>
+      </section>
+
+      <section class="panel anim-in" style="--d:150ms;">
+        <div class="kicker" id="trendKicker">RECENT 7 DAYS</div>
+        <h2 class="section-title" id="trendTitle" style="margin-bottom:6px;">최근 수면 흐름</h2>
+        <div class="chart-wrap" id="chart"></div>
+        <div id="histList" style="margin-top:8px;"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- TAB 2: RHYTHM / SRI / ACTOGRAM -->
+  <div class="tab-view" id="view-rhythm">
+    <section class="panel">
+      <div class="kicker" id="sjlKicker">SOCIAL JETLAG · 사회적 시차</div>
+      <h2 class="section-title" id="sjlTitle">평일·주말 수면중앙시각 비교</h2>
+      <div class="sjl-box" id="sjlBox"></div>
+    </section>
+
+    <section class="panel">
+      <div class="kicker" id="iivKicker">REGULARITY &amp; VARIABILITY (SRI · IIV)</div>
+      <h2 class="section-title" id="iivTitle">수면 규칙성 · 일중/일간 변동성</h2>
+      <div class="stat-grid" id="iivGrid"></div>
+      <div id="rhythmFeedback"></div>
+      <p class="muted-note" id="sriDisclaimer"></p>
+    </section>
+
+    <section class="panel">
+      <div class="kicker" id="actoKicker">DOUBLE-PLOTTED ACTOGRAM (48H)</div>
+      <h2 class="section-title" id="actoTitle">24시간 이중 플롯 액토그램</h2>
+      <div class="actogram-wrap" id="actogramWrap"></div>
+      <p class="muted-note" id="actoNote"></p>
+    </section>
+
+    <section class="panel">
+      <div class="kicker" id="allTrendKicker">ALL METRIC TRENDS</div>
+      <h2 class="section-title" id="allTrendTitle">내 수면 변화 추이</h2>
+      <div class="trend-grid" id="allTrendsGrid"></div>
+    </section>
+  </div>
+
+  <!-- TAB 3: INSIGHTS (Within-person determinants) -->
+  <div class="tab-view" id="view-insights">
+    <section class="panel">
+      <div class="kicker" id="insKicker">PERSONALIZED SLEEP DETERMINANTS</div>
+      <h2 class="section-title" id="insTitle">내 수면에 영향을 주는 요인 (개인 내 비교)</h2>
+      <div id="factorsList"></div>
+      <div id="insFeedback"></div>
+      <p class="muted-note" id="insDisclaimer"></p>
+    </section>
+
+    <section class="panel">
+      <div class="kicker" id="scopeKicker">METHODOLOGY &amp; HARDWARE SCOPE</div>
+      <h2 class="section-title" id="scopeTitle">지원 범위 및 향후 확장 안내</h2>
+      <div class="info-box" id="scopeBox"></div>
+    </section>
+  </div>
+
+  <!-- TAB 4: QUESTIONNAIRES & KSS -->
+  <div class="tab-view" id="view-check">
+    <section class="panel">
+      <div class="kicker" id="kssKicker">KAROLINSKA SLEEPINESS SCALE (KSS)</div>
+      <h2 class="section-title" id="kssTitle">지금 졸림 정도 (1~9)</h2>
+      <div class="kss-grid" id="kssGrid"></div>
+      <p class="muted-note" id="kssStatus"></p>
+      <div id="kssFeedback"></div>
+    </section>
+
+    <section class="panel">
+      <div class="kicker" id="chronoKicker">CHRONOTYPE SELF-CHECK (BRIEF)</div>
+      <h2 class="section-title" id="chronoTitle">간이 아침형·저녁형 체크</h2>
+      <div id="chronoList"></div>
+      <div id="chronoResult"></div>
+    </section>
+
+    <section class="panel">
+      <div class="kicker" id="satedKicker">6-DIMENSION SLEEP HEALTH</div>
+      <h2 class="section-title" id="satedTitle">6차원 수면 건강 체크</h2>
+      <div id="satedList"></div>
+      <div id="satedResult"></div>
+      <p class="muted-note" id="licenseNote"></p>
+    </section>
+
+    <section class="panel">
+      <div class="kicker" id="chkTrendKicker">CHECK HISTORY &amp; TRENDS</div>
+      <h2 class="section-title" id="chkTrendTitle">졸림 · 건강 체크 변화 추이</h2>
+      <div class="trend-grid" id="checkTrendsGrid"></div>
+      <div id="chronoHistWrap" style="margin-top:10px;"></div>
+    </section>
+  </div>
+
+  <!-- TAB 5: N-OF-1 EXPERIMENT -->
+  <div class="tab-view" id="view-exp">
+    <section class="panel">
+      <div class="kicker" id="expKicker">N-OF-1 SELF-EXPERIMENT</div>
+      <h2 class="section-title" id="expTitle">나만의 수면 실험</h2>
+      <p class="muted-note" id="expSub" style="margin-top:0;"></p>
+      <div class="exp-grid" id="expGrid"></div>
+
+      <div class="exp-assign" id="expAssign" style="display:none;">
+        <div>
+          <div style="font-size:11.5px; color:var(--muted); font-weight:700;" id="expTodayLabel">오늘의 배정 조건</div>
+          <div style="margin-top:4px; display:flex; align-items:center; gap:8px;">
+            <span class="exp-arm" id="expArmBadge">A</span>
+            <span id="expArmText" style="font-size:13.5px; font-weight:700;"></span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="q-btn" id="expLogABtn">A로 기록</button>
+          <button type="button" class="q-btn" id="expLogBBtn">B로 기록</button>
+          <button type="button" class="q-btn" id="expRandBtn">무작위 배정</button>
+        </div>
+      </div>
+
+      <div id="expResultBox" style="margin-top:12px;"></div>
+      <div id="expFeedback"></div>
+      <div id="expTimelineWrap" style="margin-top:12px;"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  ko: {
+    pageTitle: "수면·컨디션 트래커",
+    heroKicker: "HYPNOMETABOLISM · SLEEP LAB",
+    heroTitle: "수면·컨디션 트래커",
+    heroSub: "Discover what works for your sleep.",
+    heroBadge: "10초 기록 · 리듬 체크 · 나만의 실험",
+    lblDate: "기록 날짜",
+    tabs: { home: "홈 · 기록", rhythm: "수면 리듬", insights: "내 수면 힌트", check: "졸림 · 타입", exp: "나만의 실험" },
+    scoreKicker: "오늘의 수면 점수",
+    scoreTitle: "수면 점수 & 한마디",
+    logKicker: "간단 수면 기록",
+    logTitle: "어젯밤 어땠나요?",
+    lblBed: "누운 시각", lblWake: "일어난 시각",
+    lblTIB: "누워 있던 시간", lblDur: "실제 잔 시간", lblSE: "잘 잔 비율(효율)", lblMid: "수면 한가운데 시각",
+    lblCond: "오늘 컨디션 (1~5)", lblRoutine: "어제 한 습관 · 방해 요인",
+    routines: {
+      caffeine: "☕ 오후 카페인 안 마심", exercise: "🏃 가벼운 운동",
+      screen: "📵 자기 전 폰 줄임", family: "👨‍👩‍👧 편안한 저녁 시간",
+      lateMeal: "🍜 자기 전 야식(2시간 이내)", alcohol: "🍷 술 마심",
+    },
+    csdToggleLabel: "+ 더 자세히 적기 (잠드는 시간 · 깬 시간 · 낮잠 · 개운함)",
+    lblSOL: "잠들기까지(분)", lblWASO: "자다 깬 시간(분)", lblNAW: "깬 횟수", lblNap: "낮잠(분)",
+    lblRefresh: "개운함 (0~100)", lblStress: "스트레스 (1~5)",
+    lblMemo: "메모", memoPlaceholder: "깬 이유, 피곤했던 점 등을 편하게 적어 보세요...",
+    saveBtn: "오늘 기록 저장", savedToast: "저장되었습니다 ✓",
+    trendKicker: "최근 7일 기록", trendTitle: "한눈에 보는 일주일 수면",
+    emptyHist: "아직 저장된 기록이 없어요. 왼쪽에서 첫 기록을 남겨 보세요!",
+    wdTag: "평일", weTag: "주말", midShort: "한가운데", fmtHM: (h, m) => `${h}시간 ${m}분`,
+    sjlKicker: "평일·주말 시차", sjlTitle: "평일과 주말, 리듬이 얼마나 다른가요?",
+    sjlLabel: "사회적 시차 (평일·주말 차이)", sjlWait: "기록 대기",
+    sjlNeedMore: "평일·주말 각각 하루 이상 기록하면 자동으로 계산돼요.",
+    sjlEven: "평일과 주말 수면 시간이 거의 같아요! 아주 좋아요.",
+    sjlLater: (d, ok) => `주말이 평일보다 ${d} 늦게 자고 일어나요. (${ok ? "적당한 편이에요" : "1시간 초과 — 월요일 피로 주의"})`,
+    sjlEarlier: (d, ok) => `주말이 평일보다 ${d} 빨라요. (${ok ? "적당한 편이에요" : "1시간 초과 — 리듬 흔들림 주의"})`,
+    sjlWd: (n) => `평일 평균 (${n}일)`, sjlWe: (n) => `주말 평균 (${n}일)`,
+    sjlExplain: "<strong>수면 한가운데 시각</strong>은 잠든 시각과 깬 시각의 정중앙이에요. 평일과 주말의 이 시각이 많이 다르면 비행기를 안 타고도 시차 적응하듯 피곤해져요(<strong>사회적 시차</strong>). <em>(기상일이 토·일이면 주말)</em>",
+    iivKicker: "얼마나 일정하게 자나요?", iivTitle: "수면 규칙성 · 들쭉날쭉 정도",
+    sriDisclaimer: "※ 숫자가 클수록(규칙성 점수) 또는 작을수록(들쭉날쭉 시간·분) 매일 비슷한 시간에 잘 자고 있다는 뜻이에요. 병원 진단용이 아니라 내 생활 습관을 살펴보는 참고 지표입니다.",
+    actoKicker: "내 수면 시간표", actoTitle: "이틀씩 나란히 보는 수면 패턴",
+    actoNote: "가로 한 줄에 오늘(0~24시)과 내일(0~24시)을 이어 붙인 표예요. 색칠된 막대가 위아래로 곧게 줄을 서면 내 생체시계가 아주 규칙적이라는 뜻입니다.",
+    actoEmpty: "이틀 이상 기록하면 내 수면 시간표가 자동으로 그려져요.",
+    insKicker: "내 수면 힌트", insTitle: "어떤 습관이 내 수면에 도움이 될까요?",
+    insNeedMore: "어떤 습관을 '한 날'과 '안 한 날'이 하루씩만 쌓여도 두 날의 수면 시간·컨디션 차이를 비교해 드려요.",
+    insDisclaimer: "※ 내가 남긴 기록에서 보이는 경향이에요(꼭 그 습관 때문이라고 단정할 순 없어요). 진짜 효과가 있는지 궁금하면 '나만의 실험' 탭에서 확인해 보세요!",
+    scopeKicker: "안내", scopeTitle: "지금 되는 기능 · 앞으로의 확장",
+    scopeText: "지금 이 앱에서 바로 되는 것: 수면 일지(누운 시간·실제 잔 시간·잘 잔 비율·낮잠·개운함), 생활 규칙성 점수(SRI), 평일·주말 시차, 수면 시간표, 습관별 비교, 졸림·아침형/저녁형 체크, 나만의 A/B 실험.<br><br>추후 웨어러블·건강 앱 연동이 필요한 것: 손목 움직임 자동 분석, 심박·혈당 연동. (상업적 확장 시 공식 병원 설문지는 별도 사용 허가 확인이 필요해요.)",
+    kssKicker: "지금 졸림 체크", kssTitle: "지금 얼마나 졸리신가요? (1~9)",
+    kssLabels: ["아주 또렷함","꽤 또렷함","또렷함","조금 또렷함","보통","살짝 졸림","졸림(참을 만함)","많이 졸림","눈이 감김"],
+    chronoKicker: "나의 수면 타입", chronoTitle: "나는 아침형일까, 저녁형일까?",
+    satedKicker: "6가지 수면 건강 체크", satedTitle: "내 수면 건강 점검하기",
+    licenseNote: "※ 병원·연구용 공식 설문지(PSQI·ESS 등)의 저작권을 존중해, 누구나 편하게 볼 수 있는 간단한 자가 점검 문항으로 구성했어요.",
+    expKicker: "나만의 A/B 실험", expTitle: "직접 해 보고 효과 확인하기",
+    expSub: "A(평소대로)와 B(새 습관)를 번갈아 해 보고, 어느 쪽이 실제로 더 잘 자고 개운한지 비교해 보세요.",
+    expTodayLabel: "오늘의 실험 조건", expLogA: "A로 기록", expLogB: "B로 기록", expRand: "랜덤으로 뽑기",
+    expNeedBoth: "A를 한 날과 B를 한 날이 각각 하루 이상 쌓이면 평균 차이(B − A)를 보여드려요.",
+    exps: [
+      { id: "caffeine", title: "오후 카페인 끊어 보기", a: "평소대로 마시기", b: "오후 3시 이후엔 0잔" },
+      { id: "dinner", title: "저녁 일찍 먹어 보기", a: "자기 2시간 전 식사", b: "자기 4시간 전 마무리" },
+      { id: "extend", title: "30분 일찍 누워 보기", a: "평소 시각에 눕기", b: "30분만 일찍 눕기" },
+      { id: "wake", title: "일어나는 시각 고정", a: "편하게 일어나기", b: "매일 ±15분 안에 기상" },
+    ],
+    scoreNoneTitle: "기록을 기다리고 있어요",
+    scoreNoneSub: "하루 이상 기록하면 수면 시간·규칙성·컨디션·습관을 종합해 100점 만점으로 알려드려요.",
+    scoreSubCount: (n) => `최근 ${n}일 기록 기준 · 수면 시간 40 + 규칙성 25 + 컨디션 20 + 습관 15`,
+    bDuration: "수면 시간", bRegularity: "규칙성", bCondition: "컨디션", bRoutine: "좋은 습관",
+    headPraise: "잘한 점", headAdvice: "오늘의 팁", headCaution: "주의할 점",
+    gradeHeadlines: {
+      S: "완벽에 가까운 수면 리듬이에요!",
+      A: "아주 안정적이고 건강한 수면 흐름이에요.",
+      B: "괜찮아요! 한두 가지만 다듬으면 훨씬 개운해져요.",
+      C: "조금씩 피로가 쌓이기 쉬운 패턴이에요.",
+      D: "수면이 많이 부족하거나 불규칙해요. 오늘 밤부터 챙겨요.",
+    },
+    praise: {
+      none: "첫 기록을 남기면 바로 맞춤 한마디가 시작돼요.",
+      durGood: (d) => `평균 ${d} 자고 계셔서 딱 좋은 범위(7~9시간)예요.`,
+      sjlGood: (d) => `평일·주말 차이가 ${d}뿐이라 생활 리듬이 아주 꾸준해요.`,
+      condGood: (c) => `평균 컨디션이 ${c}/5로 꽤 상쾌하게 유지되고 있어요.`,
+      routineGood: (p) => `좋은 습관 실천율이 ${p}%로 정말 꾸준해요.`,
+      fallback: (n) => `${n}일째 수면을 기록하며 몸 상태를 챙기는 게 정말 멋져요.`,
+    },
+    advice: {
+      none: "누운 시각, 일어난 시각, 습관 버튼만 눌러도 10초면 충분해요.",
+      durShort: "내일은 알람보다 잠드는 시각을 20~30분만 앞당겨 보세요. 7시간을 넘기면 아침이 가벼워요.",
+      durLong: "잠이 9시간을 넘기기 쉽다면 일어난 직후 10분 정도 햇빛을 쬐어 몸을 깨워 보세요.",
+      sjlHigh: "주말 늦잠은 1시간 안으로 줄이고, 졸릴 땐 오후 3시 전에 20분 이내 짧은 낮잠을 추천해요.",
+      routineLow: "오후 카페인 줄이기와 자기 전 폰 멀리하기, 딱 두 가지만 먼저 해 보세요.",
+      condLow: "일어나자마자 물 한 잔과 가벼운 기지개로 몸을 부드럽게 깨워 보세요.",
+      fallback: "지금 정말 좋아요! 매일 일어나는 시각만 ±30분 안으로 맞춰 보세요.",
+    },
+    caution: {
+      none: "기록이 쌓일수록 평일·주말 차이와 주의할 점을 정확히 알려드려요.",
+      oneDay: "지금은 하루 기록으로 낸 임시 점수예요. 며칠 더 쌓이면 훨씬 정확해져요.",
+      durVeryShort: (d) => `평균 ${d}은 많이 짧아요. 6시간 미만으로 계속 자면 집중력과 회복력이 떨어지기 쉬워요.`,
+      sjlAlert: (d) => `평일·주말 차이가 ${d}로 1시간을 넘었어요. 월요일 아침에 유독 피곤할 수 있어요.`,
+      condAlert: (c) => `평균 컨디션이 ${c}/5로 낮아요. 자다 자주 깨거나 코를 골지 않는지도 함께 살펴보세요.`,
+      fallback: "크게 걱정할 신호는 없어요. 밤늦은 야근·화면 보기만 겹치지 않게 챙기세요.",
+    },
+    chronoQs: [
+      { k: "wake", text: "자유로운 날 선호하는 기상 시각", opts: ["~06:30","06:30~08:00","08:00~"] },
+      { k: "bed", text: "자유로운 날 졸리기 시작하는 시각", opts: ["~22:30","22:30~00:00","00:00~"] },
+      { k: "peak", text: "하루 중 집중력이 가장 좋은 시간", opts: ["오전","오후","밤"] },
+      { k: "alarm", text: "기상 후 30분 내 개운한 정도", opts: ["상쾌함","보통","많이 힘듦"] },
+      { k: "type", text: "스스로 느끼는 수면 유형", opts: ["아침형","중간형","저녁형"] },
+    ],
+    chronoRes: (sc) => sc >= 7 ? "아침형 경향 (Morning-leaning)" : sc <= 3 ? "저녁형 경향 (Evening-leaning)" : "중간형 (Intermediate)",
+    kssPrompt: "숫자를 누르면 지금 상태 해석과 바로 할 일을 알려드려요.",
+    kssFeedback: (v) => {
+      if (v <= 3) return { cls: "good", pill: "컨디션 최상", title: "머리가 아주 맑아요", body: "집중력과 판단력이 좋은 상태입니다. 중요한 일·공부·결정을 지금 처리하기 좋아요.", nextLabel: "다음 할 일", next: "지금 상태를 유지하려면 오후 늦게 카페인만 피하시고, 햇빛을 잠깐 쬐며 리듬을 고정해 보세요." };
+      if (v <= 5) return { cls: "info", pill: "무난함", title: "큰 졸림 없는 보통 상태", body: "일상 활동에는 무리가 없지만, 식후나 단조로운 작업에서는 서서히 집중력이 떨어질 수 있어요.", nextLabel: "다음 할 일", next: "가벼운 스트레칭이나 물 한 잔, 5분 환기만으로도 오후 집중력이 훨씬 오래 갑니다." };
+      if (v <= 7) return { cls: "warn", pill: "졸림 주의", title: "슬슬 졸음이 몰려오는 중", body: "반응 속도가 조금 느려질 수 있는 구간이에요. 참기만 하면 실수나 피로가 누적되기 쉽습니다.", nextLabel: "다음 할 일", next: "가능하면 15~20분 짧은 낮잠을 자거나, 밝은 곳에서 10분 걸어 보세요. 오후 늦은 카페인은 밤잠을 방해할 수 있어요." };
+      return { cls: "alert", pill: "많이 졸림", title: "지금은 휴식이 필요해요", body: "눈꺼풀이 무겁고 집중이 어려운 상태입니다. 졸음을 참고 버티는 건 안전에도 좋지 않아요.", nextLabel: "다음 할 일", next: "운전·위험한 작업·중요한 결정은 잠시 미루고, 짧은 휴식 후 오늘 밤은 평소보다 30분 일찍 잠자리에 들어 보세요." };
+    },
+    chronoNeed: (left) => `앞으로 ${left}개만 더 고르면 나의 수면 타입과 맞춤 리듬을 바로 알려드려요.`,
+    chronoFeedback: (sc) => {
+      if (sc >= 7) return { cls: "good", pill: "아침형", title: "오전에 에너지가 가장 좋은 타입", body: "일찍 자고 일찍 일어날 때 몸이 가벼워져요. 밤늦게까지 버티면 다음 날 피로가 더 크게 올 수 있습니다.", nextLabel: "추천 리듬", next: "중요한 집중 작업은 오전 9~12시에 두고, 밤 10시 이후에는 조명을 낮추고 폰을 내려놓아 보세요." };
+      if (sc <= 3) return { cls: "warn", pill: "저녁형", title: "오후~밤에 몸이 깨어나는 타입", body: "아침 일찍 억지로 일어나는 게 원래 힘든 편이에요. 평일과 주말 기상 시각이 벌어지기 쉬워요.", nextLabel: "추천 리듬", next: "아침에 일어나자마자 햇빛을 10~15분 쬐고, 주말에도 평일보다 1시간 반 이상 늦잠 자지 않으면 월요일이 훨씬 가벼워져요." };
+      return { cls: "info", pill: "중간형", title: "균형 잡힌 가장 흔한 타입", body: "일정에 맞춰 유연하게 적응하는 편이라, 일정한 기상 시각만 지켜도 수면 질이 금방 좋아져요.", nextLabel: "추천 리듬", next: "오전 후반~오후 초반에 집중 작업을 배치하고, 매일 비슷한 시각에 일어나는 것부터 챙겨 보세요." };
+    },
+    satedQs: [
+      "규칙성: 매일 비슷한 시각에 자고 일어나는가?",
+      "만족도: 수면의 질에 만족하는가?",
+      "각성도: 낮 동안 졸림 없이 깨어 있는가?",
+      "타이밍: 새벽 2~4시에 주로 자고 있는가?",
+      "효율성: 침대에서 깨어 있는 시간이 30분 이하인가?",
+      "지속시간: 하루 7~8시간 가까이 자는가?",
+    ],
+    satedOpts: ["거의 없음","가끔","자주"],
+    satedNames: ["규칙성","만족도","낮 각성도","수면 타이밍","침대 효율","수면 시간"],
+    satedTips: [
+      "기상 시각부터 매일 ±30분 안에 맞춰 보세요. 취침 시각보다 효과가 빨라요.",
+      "수면 질이 아쉽다면 홈 기록에서 '야식·술·폰 줄이기'와 컨디션 관계를 살펴보세요.",
+      "낮에 졸리다면 수면 시간이 부족하거나 자주 깬 신호예요. 15~20분 짧은 낮잠을 활용해 보세요.",
+      "새벽 2~4시에 깨어 있다면 취침 시각이 많이 밀린 상태예요. 20~30분씩 천천히 당겨 보세요.",
+      "잠들기 힘들다면 침대에 누워 버티지 말고, 졸릴 때 다시 눕는 습관이 도움이 돼요.",
+      "하루 7시간 가까이 확보하는 것만으로도 다음 날 집중력과 기분이 눈에 띄게 좋아져요.",
+    ],
+    satedSummary: (sum, max, done, total, weakIdx) => {
+      if (done < total) return { cls: "info", pill: `${done}/${total} 체크`, title: `현재 ${sum} / ${max}점`, body: `${total - done}개만 더 체크하면 가장 먼저 챙길 수면 포인트를 짚어드려요.`, nextLabel: "현재 힌트", next: weakIdx >= 0 ? "아쉬운 항목이 보였어요. 남은 문항까지 고르면 맞춤 조언이 완성됩니다." : "지금까지 체크한 항목은 아주 좋아요!" };
+      if (sum >= 10) return { cls: "good", pill: "아주 좋음", title: `총 ${sum} / ${max}점 · 건강한 수면!`, body: "전반적으로 수면 리듬과 만족도가 훌륭합니다. 지금 습관을 꾸준히 이어 가세요.", nextLabel: "다음 추천", next: "'나만의 실험' 탭에서 오후 카페인 끊기 같은 작은 도전으로 컨디션을 한 단계 더 끌어올려 보세요." };
+      if (sum >= 6) return { cls: "warn", pill: "보통", title: `총 ${sum} / ${max}점 · 조금만 더 챙겨요`, body: "기본기는 괜찮지만, 아쉬운 항목 한두 가지만 잡아도 아침 개운함이 확 달라져요.", nextLabel: "먼저 챙길 1순위", next: "" };
+      return { cls: "alert", pill: "주의 필요", title: `총 ${sum} / ${max}점 · 수면 회복이 필요해요`, body: "여러 항목에서 피로 신호가 보여요. 한 번에 다 바꾸려 하지 말고 가장 쉬운 것 하나부터 시작해 보세요.", nextLabel: "먼저 챙길 1순위", next: "" };
+    },
+  },
+  ja: {
+    pageTitle: "睡眠・コンディション記録",
+    heroKicker: "HYPNOMETABOLISM · SLEEP LAB",
+    heroTitle: "睡眠・コンディション記録",
+    heroSub: "Discover what works for your sleep.",
+    heroBadge: "10秒記録・リズム・自分だけの実験",
+    lblDate: "記録日",
+    tabs: { home: "ホーム・記録", rhythm: "睡眠リズム", insights: "睡眠のヒント", check: "眠気・タイプ", exp: "A/B 実験" },
+    scoreKicker: "今日の睡眠スコア", scoreTitle: "睡眠スコア & ひとこと",
+    logKicker: "かんたん睡眠記録", logTitle: "昨夜はいかがでしたか？",
+    lblBed: "布団に入った時刻", lblWake: "起きた時刻",
+    lblTIB: "布団にいた時間", lblDur: "実際に眠った時間", lblSE: "ぐっすり率(効率)", lblMid: "睡眠の真ん中時刻",
+    lblCond: "今日の体調 (1~5)", lblRoutine: "昨日の習慣・影響したこと",
+    routines: {
+      caffeine: "☕ 午後のカフェイン控えめ", exercise: "🏃 軽い運動",
+      screen: "📵 寝る前スマホ控えめ", family: "👨‍👩‍👧 ゆったり夜時間",
+      lateMeal: "🍜 寝る前の遅い食事(<2h)", alcohol: "🍷 お酒を飲んだ",
+    },
+    csdToggleLabel: "+ もっと詳しく書く (寝つく時間・途中で起きた時間・昼寝)",
+    lblSOL: "寝つくまで(分)", lblWASO: "途中で起きた(分)", lblNAW: "起きた回数", lblNap: "昼寝(分)",
+    lblRefresh: "スッキリ度 (0~100)", lblStress: "ストレス (1~5)",
+    lblMemo: "メモ", memoPlaceholder: "目が覚めた理由や疲れ具合など自由に...",
+    saveBtn: "今日の記録を保存", savedToast: "保存しました ✓",
+    trendKicker: "直近7日の記録", trendTitle: "1週間の睡眠リズム",
+    emptyHist: "まだ記録がありません。最初の記録を残してみましょう。",
+    wdTag: "平日", weTag: "休日", midShort: "真ん中", fmtHM: (h, m) => `${h}時間${m}分`,
+    sjlKicker: "平日と休日のズレ", sjlTitle: "平日と休日、どれくらい違いますか？",
+    sjlLabel: "社会的時差 (平日と休日の差)", sjlWait: "記録待ち",
+    sjlNeedMore: "平日と休日それぞれ1日以上記録すると自動で計算されます。",
+    sjlEven: "平日と休日のリズムがほぼ同じです。とてもいい状態です！",
+    sjlLater: (d, ok) => `休日が平日より ${d} 遅めです。(${ok ? "ちょうどいい範囲です" : "1時間超 — 週明けの疲れに注意"})`,
+    sjlEarlier: (d, ok) => `休日が平日より ${d} 早めです。(${ok ? "ちょうどいい範囲です" : "1時間超 — リズムの乱れ注意"})`,
+    sjlWd: (n) => `平日平均 (${n}日)`, sjlWe: (n) => `休日平均 (${n}日)`,
+    sjlExplain: "<strong>睡眠の真ん中時刻</strong>は寝て起きるちょうど中間の時刻です。平日と休日でここが大きくズレると、時差ボケのように疲れやすくなります（<strong>社会的時差</strong>）。<em>(起床日が土・日＝休日)</em>",
+    iivKicker: "どれくらい一定に眠れている？", iivTitle: "睡眠の規則性・ばらつき",
+    sriDisclaimer: "※ 規則性スコアは100に近いほど、ばらつき（分）は小さいほど毎日同じペースで眠れています。医療診断ではなく生活習慣を見直す目安です。",
+    actoKicker: "睡眠の時間割", actoTitle: "2日並べて見る睡眠パターン",
+    actoNote: "1行に今日(0~24時)と明日(0~24時)を横に並べた表です。色のバーが縦にまっすぐそろうほど、生活リズムが整っています。",
+    actoEmpty: "2日以上記録すると、ここに睡眠の時間割が描かれます。",
+    insKicker: "睡眠のヒント", insTitle: "どんな習慣があなたに合いそう？",
+    insNeedMore: "同じ習慣を「した日」と「しなかった日」が1日ずつたまると、睡眠時間と体調の差を比べられます。",
+    insDisclaimer: "※ あなたの記録に見られた傾向です（必ずしもその習慣だけが原因とは限りません）。気になるものは「A/B 実験」タブで試せます。",
+    scopeKicker: "ご案内", scopeTitle: "いま使えること・今後の拡張",
+    scopeText: "今すぐ使える機能：睡眠日記（布団にいた時間・実睡眠・ぐっすり率・昼寝）、規則性スコア（SRI）、平日/休日のズレ、睡眠の時間割、習慣ごとの比較、眠気・タイプチェック、自分だけのA/B実験。<br><br>今後の連携が必要なこと：ウェアラブルでの自動計測、心拍・血糖データの連携（商用展開時の公式質問票は別途許諾確認が必要です）。",
+    kssKicker: "今の眠気チェック", kssTitle: "今どれくらい眠いですか？ (1~9)",
+    kssLabels: ["すごく冴えている","とても冴えている","冴えている","やや冴えている","普通","少し眠い","眠い(我慢できる)","かなり眠い","とても眠い"],
+    chronoKicker: "あなたの睡眠タイプ", chronoTitle: "朝型？それとも夜型？",
+    satedKicker: "6つの睡眠チェック", satedTitle: "今の眠りをかんたん点検",
+    licenseNote: "※ 医療・研究用の公式質問票（PSQI・ESS等）の著作権に配慮し、どなたでも気軽に使える簡易チェックにしています。",
+    expKicker: "自分だけの A/B 実験", expTitle: "実際に試して効果を確かめる",
+    expSub: "A（普段通り）とB（新しい習慣）を交互に試して、どちらがよく眠れてスッキリするか比べてみましょう。",
+    expTodayLabel: "今日の実験メニュー", expLogA: "Aで記録", expLogB: "Bで記録", expRand: "ランダムに選ぶ",
+    expNeedBoth: "Aの日とBの日がそれぞれ1日以上たまると、平均の差（B − A）を表示します。",
+    exps: [
+      { id: "caffeine", title: "午後のカフェインをお休み", a: "普段通りに飲む", b: "15時以降は飲まない" },
+      { id: "dinner", title: "夕食を早めにしてみる", a: "寝る2時間前に食事", b: "寝る4時間前に終了" },
+      { id: "extend", title: "30分早く布団に入る", a: "普段通りの時刻", b: "30分だけ早めに就寝" },
+      { id: "wake", title: "起きる時刻をそろえる", a: "自由に起きる", b: "毎日±15分以内に起床" },
+    ],
+    scoreNoneTitle: "記録を待っています",
+    scoreNoneSub: "1日以上記録すると、睡眠時間・規則性・体調・ルーティンからスコアを算出します。",
+    scoreSubCount: (n) => `直近${n}日分の記録 · 時間40 + 規則性25 + 体調20 + ルーティン15`,
+    bDuration: "睡眠時間", bRegularity: "規則性", bCondition: "体調", bRoutine: "ルーティン",
+    headPraise: "よい点", headAdvice: "アドバイス", headCaution: "注意",
+    gradeHeadlines: {
+      S: "とても理想的な睡眠リズムを保てています。",
+      A: "安定した健やかな睡眠リズムです。",
+      B: "良い流れです。1〜2点整えるとさらに快適になります。",
+      C: "疲労がたまりやすい傾向です。少し調整しましょう。",
+      D: "睡眠負債とリズムの乱れが大きめです。今夜から見直しましょう。",
+    },
+    praise: {
+      none: "最初の1日を記録すると、あなた向けの分析が始まります。",
+      durGood: (d) => `平均睡眠時間が ${d} で理想の範囲（7〜9時間）に入っています。`,
+      sjlGood: (d) => `平日・休日の時差が ${d} で体内時計がとても安定しています。`,
+      condGood: (c) => `平均コンディションが ${c}/5 と良好です。`,
+      routineGood: (p) => `ルーティン達成率が ${p}% と素晴らしいです。`,
+      fallback: (n) => `${n}日分の記録を続けているのが素晴らしいです。`,
+    },
+    advice: {
+      none: "就寝・起床時刻とルーティンだけでOK。10秒で記録できます。",
+      durShort: "就寝時刻を20〜30分早めてみましょう。7時間台に乗ると回復感が変わります。",
+      durLong: "9時間を超えやすい場合は、起床後10〜15分朝日を浴びて体内時計を整えましょう。",
+      sjlHigh: "休日の寝だめは1時間以内に抑え、眠気は15時前の20分以内の仮眠で補いましょう。",
+      routineLow: "「午後カフェイン控えめ」と「就寝前スクリーンオフ」の2つから試してみましょう。",
+      condLow: "起床後のコップ1杯の水と軽いストレッチで交感神経を切り替えましょう。",
+      fallback: "良いペースです。起床時刻を±30分以内にそろえてみましょう。",
+    },
+    caution: {
+      none: "記録が増えるほど、より正確な社会的時差と注意サインが見えてきます。",
+      oneDay: "現在は1日分の暫定スコアです。平日と休日がたまるとSRI・規則性の評価が正確になります。",
+      durVeryShort: (d) => `平均睡眠時間が ${d} と短めです。6時間未満が続くと集中力や代謝回復が落ちやすくなります。`,
+      sjlAlert: (d) => `社会的時差が ${d} と1時間を超えています。週明けのだるさに注意しましょう。`,
+      condAlert: (c) => `平均コンディションが ${c}/5 と低めです。中途覚醒や睡眠効率も確認しましょう。`,
+      fallback: "目立ったリスクサインはありません。夜間の無理な作業が続かないよう気をつけましょう。",
+    },
+    chronoQs: [
+      { k: "wake", text: "休日の理想的な起床時刻", opts: ["~06:30","06:30~08:00","08:00~"] },
+      { k: "bed", text: "休日に眠くなる時刻", opts: ["~22:30","22:30~00:00","00:00~"] },
+      { k: "peak", text: "最も集中できる時間帯", opts: ["午前","午後","夜"] },
+      { k: "alarm", text: "起床後30分以内の目覚め", opts: ["すっきり","普通","つらい"] },
+      { k: "type", text: "自己評価のタイプ", opts: ["朝型","中間型","夜型"] },
+    ],
+    chronoRes: (sc) => sc >= 7 ? "朝型傾向 (Morning-leaning)" : sc <= 3 ? "夜型傾向 (Evening-leaning)" : "中間型 (Intermediate)",
+    kssPrompt: "数字をタップすると、今の状態の解説と次にやることを表示します。",
+    kssFeedback: (v) => {
+      if (v <= 3) return { cls: "good", pill: "絶好調", title: "頭がとても冴えています", body: "集中力と判断力が高い状態です。大事な作業や勉強は今進めるのがぴったり。", nextLabel: "次にすること", next: "この調子を保つため、夕方以降のカフェインを控えめにして、日中に少し光を浴びてみましょう。" };
+      if (v <= 5) return { cls: "info", pill: "ふつう", title: "問題ないコンディション", body: "普段通り動ける状態ですが、食後や単調な作業では少しずつ集中が切れやすくなります。", nextLabel: "次にすること", next: "軽いストレッチや水分補給、5分の換気だけでも午後の集中が長持ちします。" };
+      if (v <= 7) return { cls: "warn", pill: "眠気注意", title: "眠気が出てきています", body: "反応が少し鈍くなりやすい帯です。無理に我慢するとミスや疲れがたまりやすくなります。", nextLabel: "次にすること", next: "できれば15〜20分の短い昼寝、または明るい場所で10分ほど歩いてみてください。遅いカフェインは夜の眠りに響きやすいです。" };
+      return { cls: "alert", pill: "かなり眠い", title: "今は休息を優先しましょう", body: "強い眠気で集中が難しい状態です。気合いで乗り切るのは安全面でもおすすめできません。", nextLabel: "次にすること", next: "運転・危険な作業・大事な判断は少し延ばし、今夜はいつもより30分早めに布団に入ってみましょう。" };
+    },
+    chronoNeed: (left) => `あと${left}問選ぶと、あなたの睡眠タイプとおすすめのリズムを表示します。`,
+    chronoFeedback: (sc) => {
+      if (sc >= 7) return { cls: "good", pill: "朝型", title: "午前に力が出やすいタイプ", body: "早寝早起きで体が軽くなる傾向があります。夜更かしをすると翌日の疲れが残りやすいです。", nextLabel: "おすすめリズム", next: "集中したい作業は午前9〜12時に置き、22時以降は照明を落としてスマホを控えめにしてみましょう。" };
+      if (sc <= 3) return { cls: "warn", pill: "夜型", title: "午後〜夜に冴えやすいタイプ", body: "早起きがもともと苦手な傾向があります。平日と休日の起きる時刻がずれやすい点に注意。", nextLabel: "おすすめリズム", next: "起きてすぐ10〜15分光を浴び、休日も平日より1時間半以上寝坊しないようにすると月曜がぐっと楽になります。" };
+      return { cls: "info", pill: "中間型", title: "バランスのいい標準タイプ", body: "予定に合わせて柔軟に調整しやすいタイプ。起床時刻を一定にするだけで眠りの質が安定します。", nextLabel: "おすすめリズム", next: "午前後半〜午後前半に集中作業を入れ、毎日ほぼ同じ時刻に起きることから始めてみましょう。" };
+    },
+    satedQs: [
+      "規則性: 毎日ほぼ同じ時刻に寝起きしている",
+      "満足度: 自分の睡眠の質に満足している",
+      "覚醒度: 日中に強い眠気なく過ごせている",
+      "タイミング: 午前2〜4時は主に眠っている",
+      "効率性: 寝床で起きている時間が30分以内",
+      "持続時間: 1日7〜8時間近く眠れている",
+    ],
+    satedOpts: ["あまりない","ときどき","よくある"],
+    satedNames: ["規則性","満足度","日中の覚醒","タイミング","寝床の効率","睡眠時間"],
+    satedTips: [
+      "まずは起床時刻を毎日±30分以内にそろえてみましょう。就寝時刻より整いやすいです。",
+      "質が気になるなら、ホーム記録で「夜食・お酒・スマホ控え」と体調のつながりを見てみましょう。",
+      "日中に眠いのは睡眠不足や途中覚醒のサインかも。15〜20分の短い昼寝が効果的です。",
+      "午前2〜4時に起きている日は就寝が遅れ気味。20〜30分ずつゆっくり早めてみましょう。",
+      "眠れないときは布団で粘らず、眠気を感じてから戻る方が楽に寝つきやすいです。",
+      "7時間近く確保するだけでも、翌日の集中力や気分がはっきり変わりやすくなります。",
+    ],
+    satedSummary: (sum, max, done, total, weakIdx) => {
+      if (done < total) return { cls: "info", pill: `${done}/${total} チェック`, title: `現在 ${sum} / ${max}点`, body: `あと${total - done}問選ぶと、まず見直すとよいポイントをお知らせします。`, nextLabel: "現在のヒント", next: weakIdx >= 0 ? "少し気になる項目がありました。最後まで答えると具体策が出ます。" : "今のところとてもいいペースです！" };
+      if (sum >= 10) return { cls: "good", pill: "とても良好", title: `合計 ${sum} / ${max}点 · いい眠りです！`, body: "全体的にリズムと満足度が整っています。今の習慣をこのまま続けてみてください。", nextLabel: "次のおすすめ", next: "「自分の実験」タブでカフェイン控えめなどを試すと、さらにベストな条件が見つかります。" };
+      if (sum >= 6) return { cls: "warn", pill: "ふつう", title: `合計 ${sum} / ${max}点 · あと少し`, body: "土台はできています。気になる1〜2項目を整えるだけで朝のすっきり感が変わります。", nextLabel: "まず見直す1つ", next: "" };
+      return { cls: "alert", pill: "要注意", title: `合計 ${sum} / ${max}点 · 休息の見直しを`, body: "いくつか疲れのサインが見えています。全部一度に変えず、一番できそうな1つから始めましょう。", nextLabel: "まず見直す1つ", next: "" };
+    },
+  },
+  en: {
+    pageTitle: "Why we sleep?",
+    heroKicker: "HYPNOMETABOLISM · SLEEP LAB",
+    heroTitle: "Why we sleep?",
+    heroSub: "Discover what works for your sleep.",
+    heroBadge: "10s Log · Rhythm · A/B Experiment",
+    lblDate: "Date",
+    tabs: { home: "Home · Log", rhythm: "Sleep Rhythm", insights: "Sleep Hints", check: "Sleepiness & Type", exp: "A/B Experiment" },
+    scoreKicker: "TODAY'S SCORE", scoreTitle: "Sleep Score & Feedback",
+    logKicker: "QUICK SLEEP DIARY", logTitle: "How did you sleep?",
+    lblBed: "In bed", lblWake: "Woke up",
+    lblTIB: "Time in bed", lblDur: "Actual sleep", lblSE: "Sleep efficiency", lblMid: "Middle of sleep",
+    lblCond: "Today's energy (1–5)", lblRoutine: "Yesterday's habits",
+    routines: {
+      caffeine: "☕ No afternoon caffeine", exercise: "🏃 Light exercise",
+      screen: "📵 Less screen before bed", family: "👨‍👩‍👧 Relaxed evening",
+      lateMeal: "🍜 Late meal (<2h)", alcohol: "🍷 Alcohol",
+    },
+    csdToggleLabel: "+ Add details (time to fall asleep · awake time · nap)",
+    lblSOL: "Fall asleep (min)", lblWASO: "Awake at night (min)", lblNAW: "Wake-ups", lblNap: "Nap (min)",
+    lblRefresh: "Refreshed (0–100)", lblStress: "Stress (1–5)",
+    lblMemo: "Notes", memoPlaceholder: "Why you woke up, how you felt...",
+    saveBtn: "Save today's log", savedToast: "Saved ✓",
+    trendKicker: "LAST 7 DAYS", trendTitle: "Your Week at a Glance",
+    emptyHist: "No entries yet. Log your first night to see your trend!",
+    wdTag: "WD", weTag: "WE", midShort: "mid", fmtHM: (h, m) => `${h}h ${m}m`,
+    sjlKicker: "WEEKDAY VS WEEKEND", sjlTitle: "How much does your weekend shift?",
+    sjlLabel: "Social Jetlag (difference)", sjlWait: "Waiting",
+    sjlNeedMore: "Log at least 1 weekday and 1 weekend night to see your gap.",
+    sjlEven: "Your weekday and weekend rhythm is nearly identical!",
+    sjlLater: (d, ok) => `Weekends run ${d} later than weekdays. (${ok ? "In a comfortable range" : ">1h — watch Monday fatigue"})`,
+    sjlEarlier: (d, ok) => `Weekends run ${d} earlier than weekdays. (${ok ? "In a comfortable range" : ">1h — watch rhythm drift"})`,
+    sjlWd: (n) => `Weekday avg (${n}d)`, sjlWe: (n) => `Weekend avg (${n}d)`,
+    sjlExplain: "Your <strong>middle of sleep</strong> is halfway between bedtime and wake time. A big gap between weekdays and weekends feels like jetlag without flying (<strong>Social Jetlag</strong>). <em>(Sat/Sun wake = weekend)</em>",
+    iivKicker: "HOW STEADY IS YOUR SLEEP?", iivTitle: "Regularity & Day-to-Day Swings",
+    sriDisclaimer: "Higher regularity scores (closer to 100) and smaller swing numbers (minutes) mean a steadier sleep schedule. These are habit guides, not medical diagnoses.",
+    actoKicker: "SLEEP TIMETABLE", actoTitle: "2-Day Side-by-Side View",
+    actoNote: "Each row places today (0–24h) beside tomorrow (0–24h). When colored bars line up straight vertically, your body clock is wonderfully steady.",
+    actoEmpty: "Log at least 2 days to draw your sleep timetable.",
+    insKicker: "PERSONAL HINTS", insTitle: "Which habits match your best sleep?",
+    insNeedMore: "Once a habit has 1 day WITH and 1 day WITHOUT it, we compare your sleep duration and energy.",
+    insDisclaimer: "These show patterns in your own logs, not strict proof of cause. Test what really works for you in the A/B Experiment tab.",
+    scopeKicker: "GOOD TO KNOW", scopeTitle: "What works now & what's next",
+    scopeText: "Works right now: sleep diary (time in bed, actual sleep, efficiency, naps), regularity score (SRI), weekday/weekend gap, timetable view, habit hints, sleepiness/type check, and personal A/B experiments.<br><br>Needs wearables or health sync later: automatic wrist-motion tracking, heart rate, and blood sugar data.",
+    kssKicker: "SLEEPINESS CHECK", kssTitle: "How sleepy do you feel? (1–9)",
+    kssLabels: ["Wide awake","Very alert","Alert","Pretty alert","Neutral","Slightly sleepy","Sleepy (easy)","Sleepy (effort)","Very sleepy"],
+    chronoKicker: "SLEEP TYPE", chronoTitle: "Morning bird or night owl?",
+    satedKicker: "6-PART SLEEP CHECK", satedTitle: "Quick Sleep Health Check",
+    licenseNote: "To respect copyrights on clinical questionnaires (PSQI, ESS, etc.), this tab uses friendly everyday self-check questions.",
+    expKicker: "PERSONAL A/B EXPERIMENT", expTitle: "Try a habit & see the difference",
+    expSub: "Alternate A (your usual routine) and B (a new habit) to discover what truly helps you sleep better.",
+    expTodayLabel: "Today's condition", expLogA: "Log as A", expLogB: "Log as B", expRand: "Pick randomly",
+    expNeedBoth: "Log at least 1 day for A and 1 day for B to see the B − A difference.",
+    exps: [
+      { id: "caffeine", title: "Skip afternoon caffeine", a: "Usual intake", b: "Zero after 3 PM" },
+      { id: "dinner", title: "Earlier dinner", a: "2h before bed", b: "Finish 4h before bed" },
+      { id: "extend", title: "30 min earlier bedtime", a: "Usual bedtime", b: "30 min earlier" },
+      { id: "wake", title: "Steady wake time", a: "Free wake", b: "Within ±15 min daily" },
+    ],
+    scoreNoneTitle: "Waiting for your first log",
+    scoreNoneSub: "Log at least one night to score duration, regularity, condition, and habits.",
+    scoreSubCount: (n) => `Based on last ${n} day(s) · Duration 40 + Regularity 25 + Condition 20 + Habits 15`,
+    bDuration: "Duration", bRegularity: "Regularity", bCondition: "Condition", bRoutine: "Habits",
+    headPraise: "Praise", headAdvice: "Advice", headCaution: "Caution",
+    gradeHeadlines: {
+      S: "Top-tier sleep rhythm — keep it rolling!",
+      A: "Steady, restorative sleep pattern.",
+      B: "Solid base — tweaking one or two habits will lift it higher.",
+      C: "Fatigue can build up here. A small reset will help.",
+      D: "High sleep debt or rhythm drift. Start recovering tonight.",
+    },
+    praise: {
+      none: "Your personalized coaching starts the moment you save your first log.",
+      durGood: (d) => `Your average sleep of ${d} sits in the ideal 7–9h window.`,
+      sjlGood: (d) => `Your social jetlag is only ${d} — very consistent circadian timing.`,
+      condGood: (c) => `Your average condition score is a strong ${c}/5.`,
+      routineGood: (p) => `Great habit follow-through at ${p}% completion.`,
+      fallback: (n) => `Logging ${n} day(s) consistently is a strong step toward better sleep.`,
+    },
+    advice: {
+      none: "Just set bedtime, wake time, and habit chips — 10 seconds is plenty.",
+      durShort: "Try shifting bedtime 20–30 minutes earlier tonight. Crossing 7h noticeably improves recovery.",
+      durLong: "If sleep often exceeds 9h, get 10–15 min of bright morning light right after waking.",
+      sjlHigh: "Keep weekend catch-up sleep within 1 hour, and use a short ≤20 min nap before 3 PM if needed.",
+      routineLow: "Start with two high-impact habits: cutting afternoon caffeine and dimming screens before bed.",
+      condLow: "Pair a glass of water with light stretching right after waking to lift morning alertness.",
+      fallback: "Nice consistency! Aim to keep wake time within ±30 minutes every day.",
+    },
+    caution: {
+      none: "More logs will unlock accurate social jetlag tracking and early warnings.",
+      oneDay: "Provisional score based on 1 day. SRI and regularity get sharper as weekday & weekend logs accumulate.",
+      durVeryShort: (d) => `Average sleep (${d}) is short. Repeated <6h nights impair focus and metabolic recovery.`,
+      sjlAlert: (d) => `Social jetlag is ${d} (>1h). This can trigger sluggish mornings and Monday fatigue.`,
+      condAlert: (c) => `Average condition is low (${c}/5). Check awakenings, efficiency, and sleep quality.`,
+      fallback: "No major red flags right now. Watch out for late-night work stacking up.",
+    },
+    chronoQs: [
+      { k: "wake", text: "Preferred wake time on free days", opts: ["~06:30","06:30~08:00","08:00~"] },
+      { k: "bed", text: "Natural bedtime on free days", opts: ["~22:30","22:30~00:00","00:00~"] },
+      { k: "peak", text: "Peak mental alertness window", opts: ["Morning","Afternoon","Night"] },
+      { k: "alarm", text: "Alertness 30 min after waking", opts: ["Refreshed","Neutral","Groggy"] },
+      { k: "type", text: "Self-identified chronotype", opts: ["Morning","Middle","Evening"] },
+    ],
+    chronoRes: (sc) => sc >= 7 ? "Morning-leaning" : sc <= 3 ? "Evening-leaning" : "Intermediate",
+    kssPrompt: "Tap a number to see what it means and what to do right now.",
+    kssFeedback: (v) => {
+      if (v <= 3) return { cls: "good", pill: "Sharp", title: "Your mind is wide awake", body: "Focus and judgment are strong right now. Great window for deep work or important decisions.", nextLabel: "Next step", next: "Keep this momentum by skipping late caffeine and getting a few minutes of daylight." };
+      if (v <= 5) return { cls: "info", pill: "Steady", title: "Normal, comfortable alertness", body: "Fine for everyday tasks, though focus can dip after meals or during repetitive work.", nextLabel: "Next step", next: "A glass of water, a quick stretch, or 5 minutes of fresh air helps sustain focus." };
+      if (v <= 7) return { cls: "warn", pill: "Drowsy", title: "Sleepiness is building up", body: "Reaction time can start slipping. Pushing through often leads to fatigue or small mistakes.", nextLabel: "Next step", next: "Try a 15–20 min power nap or a brisk 10-min walk in bright light. Avoid late caffeine." };
+      return { cls: "alert", pill: "Very Sleepy", title: "Time to rest first", body: "Strong drowsiness makes it hard to focus safely. Don't force through it.", nextLabel: "Next step", next: "Pause driving or critical decisions, take a real break, and aim for bed 30 min earlier tonight." };
+    },
+    chronoNeed: (left) => `Answer ${left} more to see your sleep type and recommended daily rhythm.`,
+    chronoFeedback: (sc) => {
+      if (sc >= 7) return { cls: "good", pill: "Morning", title: "Morning-leaning type", body: "You likely feel best waking and sleeping early. Late nights can hit you harder the next day.", nextLabel: "Best rhythm", next: "Put deep focus work in 9 AM–12 PM, and dim lights after 10 PM." };
+      if (sc <= 3) return { cls: "warn", pill: "Evening", title: "Evening-leaning type", body: "Early mornings are naturally tougher. Weekday vs. weekend sleep shifts easily build up.", nextLabel: "Best rhythm", next: "Get 10–15 min of bright light right after waking, and keep weekend wake times within 90 min of weekdays." };
+      return { cls: "info", pill: "Middle", title: "Intermediate (balanced) type", body: "Flexible with schedules—just keeping a steady wake time goes a long way.", nextLabel: "Best rhythm", next: "Schedule demanding tasks late morning to early afternoon and anchor your wake time." };
+    },
+    satedQs: [
+      "Regularity: Do you sleep and wake at similar times daily?",
+      "Satisfaction: Are you satisfied with your sleep quality?",
+      "Alertness: Do you stay awake without daytime sleepiness?",
+      "Timing: Are you usually asleep between 2–4 AM?",
+      "Efficiency: Are you awake <30 min in bed at night?",
+      "Duration: Do you sleep roughly 7–8 hours per night?",
+    ],
+    satedOpts: ["Rarely","Sometimes","Usually"],
+    satedNames: ["Regularity","Satisfaction","Alertness","Timing","Efficiency","Duration"],
+    satedTips: [
+      "Anchor your wake time within ±30 min daily—it helps faster than forcing bedtime.",
+      "Check your Home tab to see how late meals, alcohol, or screens relate to your condition.",
+      "Daytime sleepiness hints at short or fragmented sleep. A 15–20 min nap can help.",
+      "Being awake between 2–4 AM signals a late shift. Move bedtime earlier by 20–30 min gradually.",
+      "If you can't sleep, don't stay stuck in bed—return when you feel genuinely sleepy.",
+      "Getting close to 7 hours consistently makes a big difference in mood and focus.",
+    ],
+    satedSummary: (sum, max, done, total, weakIdx) => {
+      if (done < total) return { cls: "info", pill: `${done}/${total} done`, title: `Current score: ${sum} / ${max}`, body: `Answer ${total - done} more to get your top priority action.`, nextLabel: "Hint", next: weakIdx >= 0 ? "We spotted an area to improve—finish the rest for tailored advice." : "Looking great so far!" };
+      if (sum >= 10) return { cls: "good", pill: "Great", title: `${sum} / ${max} · Healthy sleep!`, body: "Your overall sleep rhythm and satisfaction look strong. Keep up the great habits.", nextLabel: "Next step", next: "Try a quick habit A/B test in the Experiment tab to fine-tune your energy." };
+      if (sum >= 6) return { cls: "warn", pill: "Fair", title: `${sum} / ${max} · Almost there`, body: "Your foundation is solid—tightening 1–2 weak areas can noticeably lift your mornings.", nextLabel: "Top priority", next: "" };
+      return { cls: "alert", pill: "Needs Care", title: `${sum} / ${max} · Prioritize recovery`, body: "Several fatigue signals popped up. Start with just one easy step tonight.", nextLabel: "Top priority", next: "" };
+    },
+  }
+};
+
+let lang = localStorage.getItem("sleep:lang");
+if (!I18N[lang]) lang = "ko";
+function t() { return I18N[lang]; }
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function parseClock(s) {
+  const [h, m] = (s || "00:00").split(":").map(Number);
+  return h * 60 + m;
+}
+function calcTIB(bed, wake) {
+  let diff = parseClock(wake) - parseClock(bed);
+  if (diff <= 0) diff += 1440;
+  return diff;
+}
+function calcTST(bed, wake, sol, waso) {
+  const tib = calcTIB(bed, wake);
+  const s = Math.max(0, Number(sol) || 0);
+  const w = Math.max(0, Number(waso) || 0);
+  return Math.max(30, tib - s - w);
+}
+function calcMidMins(bed, wake) {
+  const tib = calcTIB(bed, wake);
+  return ((Math.round(parseClock(bed) + tib / 2) % 1440) + 1440) % 1440;
+}
+function fmtClock(mins) {
+  const m = ((Math.round(mins) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+function fmtMins(m) {
+  const r = Math.round(m);
+  return t().fmtHM(Math.floor(r / 60), r % 60);
+}
+function isWeekendDate(ds) {
+  const [y, m, d] = ds.split("-").map(Number);
+  const dow = new Date(y, m - 1, d).getDay();
+  return dow === 0 || dow === 6;
+}
+function dateDiffDays(a, b) {
+  const [ya, ma, da] = a.split("-").map(Number);
+  const [yb, mb, db] = b.split("-").map(Number);
+  return Math.round((new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da)) / 86400000);
+}
+function avgMidMins(list) {
+  if (!list.length) return null;
+  const sum = list.reduce((acc, m) => acc + (m >= 1080 ? m - 1440 : m), 0);
+  return sum / list.length;
+}
+function circularSD(minsList) {
+  if (minsList.length < 2) return null;
+  let sinSum = 0, cosSum = 0;
+  minsList.forEach(m => {
+    const rad = (m / 1440) * 2 * Math.PI;
+    sinSum += Math.sin(rad);
+    cosSum += Math.cos(rad);
+  });
+  const R = Math.sqrt((sinSum / minsList.length) ** 2 + (cosSum / minsList.length) ** 2);
+  if (R <= 0 || R >= 1) return 0;
+  return (Math.sqrt(-2 * Math.log(R)) / (2 * Math.PI)) * 1440;
+}
+function stdDev(arr) {
+  if (arr.length < 2) return null;
+  const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+  return Math.sqrt(arr.reduce((a, x) => a + (x - mean) ** 2, 0) / arr.length);
+}
+function calcRMSSD(arr) {
+  if (arr.length < 2) return null;
+  let s = 0;
+  for (let i = 0; i < arr.length - 1; i++) s += (arr[i + 1] - arr[i]) ** 2;
+  return Math.sqrt(s / (arr.length - 1));
+}
+function buildSleepMask(entry) {
+  // 1440-min binary mask indexed by wake-day 00:00..23:59 (sleep ending on wake day)
+  // Also fills late-evening sleep >= 18:00 if needed for visualization
+  const mask = new Uint8Array(1440);
+  const wMin = parseClock(entry.wake);
+  const bMin = parseClock(entry.bed);
+  const sol = Math.max(0, Number(entry.sol) || 0);
+  if (bMin > wMin) {
+    // Sleeps across midnight: wake day gets [0, wMin)
+    for (let m = 0; m < wMin; m++) mask[m] = 1;
+    // Also mark evening onset [bMin+sol, 1440) for 24h cycle alignment
+    for (let m = Math.min(1440, bMin + sol); m < 1440; m++) mask[m] = 1;
+  } else {
+    for (let m = Math.min(1440, bMin + sol); m < wMin; m++) mask[m] = 1;
+  }
+  return mask;
+}
+function calcSRI(entriesAsc) {
+  if (entriesAsc.length < 2) return null;
+  let matches = 0, total = 0;
+  for (let i = 0; i < entriesAsc.length - 1; i++) {
+    if (dateDiffDays(entriesAsc[i].date, entriesAsc[i + 1].date) !== 1) continue;
+    const m1 = buildSleepMask(entriesAsc[i]);
+    const m2 = buildSleepMask(entriesAsc[i + 1]);
+    for (let t = 0; t < 1440; t++) {
+      if (m1[t] === m2[t]) matches++;
+      total++;
+    }
+  }
+  if (!total) return null;
+  return Math.round(200 * (matches / total) - 100);
+}
+
+function getAllEntries() {
+  const arr = [];
+  const re = /^sleep:\d{4}-\d{2}-\d{2}$/;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && re.test(k)) {
+      try {
+        const obj = JSON.parse(localStorage.getItem(k));
+        const tib = obj.tib || calcTIB(obj.bed, obj.wake);
+        const tst = obj.mins || calcTST(obj.bed, obj.wake, obj.sol, obj.waso);
+        const se = obj.se || Math.min(100, Math.round((tst / tib) * 100));
+        const mid = (typeof obj.mid === "number" && !Number.isNaN(obj.mid)) ? obj.mid : calcMidMins(obj.bed, obj.wake);
+        arr.push({ date: k.slice(6), ...obj, tib, mins: tst, se, mid });
+      } catch {}
+    }
+  }
+  return arr.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function computeScore(entries) {
+  if (!entries.length) return null;
+  const recent = entries.slice(0, 14);
+  const avgMins = recent.reduce((a, e) => a + e.mins, 0) / recent.length;
+  let durScore = (avgMins >= 420 && avgMins <= 540) ? 40 :
+    avgMins < 420 ? Math.max(8, Math.round(40 - ((420 - avgMins) / 180) * 32)) :
+    Math.max(18, Math.round(40 - ((avgMins - 540) / 150) * 22));
+
+  const wdMids = [], weMids = [], allMids = [];
+  recent.forEach(e => {
+    allMids.push(e.mid);
+    if (isWeekendDate(e.date)) weMids.push(e.mid); else wdMids.push(e.mid);
+  });
+  let sjlDiff = null, regScore = 18;
+  if (wdMids.length && weMids.length) {
+    sjlDiff = Math.abs(avgMidMins(weMids) - avgMidMins(wdMids));
+    regScore = sjlDiff <= 30 ? 25 : sjlDiff <= 60 ? Math.round(25 - ((sjlDiff - 30) / 30) * 5) :
+      Math.max(4, Math.round(20 - ((sjlDiff - 60) / 90) * 16));
+  } else if (allMids.length >= 2) {
+    const csd = circularSD(allMids) || 0;
+    regScore = Math.max(6, Math.round(25 - Math.max(0, csd - 15) * 0.2));
+  }
+
+  const avgCond = recent.reduce((a, e) => a + (Number(e.cond) || 3), 0) / recent.length;
+  const condScore = Math.round((avgCond / 5) * 20);
+  const posKeys = ["caffeine", "exercise", "screen", "family"];
+  const avgRoutine = recent.reduce((a, e) => {
+    const cnt = (e.routines || []).filter(r => posKeys.includes(r)).length;
+    return a + Math.min(4, cnt) / 4;
+  }, 0) / recent.length;
+  const routineScore = Math.round(avgRoutine * 15);
+  const total = Math.max(0, Math.min(100, durScore + regScore + condScore + routineScore));
+  const grade = total >= 90 ? "S" : total >= 80 ? "A" : total >= 65 ? "B" : total >= 50 ? "C" : "D";
+  return { total, grade, count: recent.length, durScore, regScore, condScore, routineScore, avgMins, sjlDiff, avgCond, avgRoutine };
+}
+
+function renderScore(allEntries) {
+  const L = t();
+  const s = computeScore(allEntries);
+  const ring = document.getElementById("ringFg");
+  const C = 263.89;
+  if (!s) {
+    ring.style.strokeDashoffset = C;
+    ring.style.stroke = "var(--indigo)";
+    document.getElementById("scoreNum").textContent = "--";
+    document.getElementById("scoreGrade").textContent = "-";
+    document.getElementById("scoreHeadline").textContent = L.scoreNoneTitle;
+    document.getElementById("scoreSub").textContent = L.scoreNoneSub;
+    document.getElementById("breakdown").innerHTML = [[L.bDuration,"--/40",0],[L.bRegularity,"--/25",0],[L.bCondition,"--/20",0],[L.bRoutine,"--/15",0]]
+      .map(([lb, v, p]) => `<div class="b-card"><div class="b-label">${lb}</div><div class="b-val">${v}</div><div class="b-bar"><div class="b-fill" style="width:${p}%"></div></div></div>`).join("");
+    document.getElementById("fbGrid").innerHTML = `
+      <div class="fb-card praise"><div class="fb-head">✨ ${L.headPraise}</div><p>${L.praise.none}</p></div>
+      <div class="fb-card advice"><div class="fb-head">💡 ${L.headAdvice}</div><p>${L.advice.none}</p></div>
+      <div class="fb-card caution"><div class="fb-head">⚠️ ${L.headCaution}</div><p>${L.caution.none}</p></div>`;
+    return;
+  }
+  ring.style.strokeDashoffset = (C * (1 - s.total / 100)).toFixed(2);
+  ring.style.stroke = s.total >= 80 ? "var(--good)" : s.total >= 60 ? "var(--indigo)" : "var(--warn)";
+  document.getElementById("scoreNum").textContent = s.total;
+  document.getElementById("scoreGrade").textContent = s.grade;
+  document.getElementById("scoreHeadline").textContent = L.gradeHeadlines[s.grade];
+  document.getElementById("scoreSub").textContent = L.scoreSubCount(s.count);
+  document.getElementById("breakdown").innerHTML = [
+    [L.bDuration, `${s.durScore}/40`, s.durScore / 40 * 100],
+    [L.bRegularity, `${s.regScore}/25`, s.regScore / 25 * 100],
+    [L.bCondition, `${s.condScore}/20`, s.condScore / 20 * 100],
+    [L.bRoutine, `${s.routineScore}/15`, s.routineScore / 15 * 100],
+  ].map(([lb, v, p]) => `<div class="b-card"><div class="b-label">${lb}</div><div class="b-val">${v}</div><div class="b-bar"><div class="b-fill" style="width:${Math.round(p)}%"></div></div></div>`).join("");
+
+  const pMsg = (s.avgMins >= 420 && s.avgMins <= 540) ? L.praise.durGood(fmtMins(s.avgMins)) :
+    (s.sjlDiff !== null && s.sjlDiff <= 30) ? L.praise.sjlGood(fmtMins(s.sjlDiff)) :
+    s.avgCond >= 4 ? L.praise.condGood(s.avgCond.toFixed(1)) :
+    s.avgRoutine >= 0.65 ? L.praise.routineGood(Math.round(s.avgRoutine * 100)) : L.praise.fallback(s.count);
+  const aMsg = s.avgMins < 420 ? L.advice.durShort : s.avgMins > 540 ? L.advice.durLong :
+    (s.sjlDiff !== null && s.sjlDiff > 60) ? L.advice.sjlHigh :
+    s.avgRoutine < 0.5 ? L.advice.routineLow : s.avgCond < 3.5 ? L.advice.condLow : L.advice.fallback;
+  const cMsg = s.count === 1 ? L.caution.oneDay : s.avgMins < 360 ? L.caution.durVeryShort(fmtMins(s.avgMins)) :
+    (s.sjlDiff !== null && s.sjlDiff > 60) ? L.caution.sjlAlert(fmtMins(s.sjlDiff)) :
+    s.avgCond <= 2.5 ? L.caution.condAlert(s.avgCond.toFixed(1)) : L.caution.fallback;
+
+  document.getElementById("fbGrid").innerHTML = `
+    <div class="fb-card praise"><div class="fb-head">✨ ${L.headPraise}</div><p>${pMsg}</p></div>
+    <div class="fb-card advice"><div class="fb-head">💡 ${L.headAdvice}</div><p>${aMsg}</p></div>
+    <div class="fb-card caution"><div class="fb-head">⚠️ ${L.headCaution}</div><p>${cMsg}</p></div>`;
+}
+
+function renderRhythm(allEntries) {
+  const L = t();
+  const wdMids = [], weMids = [];
+  allEntries.forEach(e => { if (isWeekendDate(e.date)) weMids.push(e.mid); else wdMids.push(e.mid); });
+  const wdAvg = avgMidMins(wdMids), weAvg = avgMidMins(weMids);
+  let sjlText = L.sjlWait, dirText = L.sjlNeedMore;
+  if (wdAvg !== null && weAvg !== null) {
+    const signed = weAvg - wdAvg, diff = Math.abs(signed), r = Math.round(diff);
+    sjlText = fmtMins(diff);
+    dirText = r < 5 ? L.sjlEven : signed > 0 ? L.sjlLater(fmtMins(diff), r <= 60) : L.sjlEarlier(fmtMins(diff), r <= 60);
+  }
+  document.getElementById("sjlBox").innerHTML = `
+    <div class="sjl-head"><span class="sjl-label">${L.sjlLabel}</span><span class="sjl-val">${sjlText}</span></div>
+    <div class="sjl-grid">
+      <div class="sjl-stat"><span>${L.sjlWd(wdMids.length)}</span><b>${wdAvg !== null ? fmtClock(wdAvg) : "--:--"}</b></div>
+      <div class="sjl-stat"><span>${L.sjlWe(weMids.length)}</span><b style="color:var(--teal);">${weAvg !== null ? fmtClock(weAvg) : "--:--"}</b></div>
+    </div>
+    <div class="sjl-note">${dirText}<br>${L.sjlExplain}</div>`;
+
+  // SRI & IIV
+  const asc = [...allEntries].reverse();
+  const sri = calcSRI(asc);
+  const tstArr = asc.map(e => e.mins);
+  const avgTst = tstArr.length ? tstArr.reduce((a, b) => a + b, 0) / tstArr.length : null;
+  const sdTst = stdDev(tstArr);
+  const cvTst = (avgTst && sdTst !== null) ? (sdTst / avgTst * 100) : null;
+  const rmssd = calcRMSSD(tstArr);
+  const sdOnset = circularSD(asc.map(e => parseClock(e.bed)));
+  const sdWake = circularSD(asc.map(e => parseClock(e.wake)));
+  const sdMid = circularSD(asc.map(e => e.mid));
+  const lblMap = {
+    ko: [
+      ["규칙성 점수 (SRI)", sri !== null ? `${sri}` : "--", "100에 가까울수록 일정"],
+      ["수면시간 들쭉날쭉", sdTst !== null ? `${Math.round(sdTst)}분` : "--", `변동폭 ${cvTst !== null ? cvTst.toFixed(1) + "%" : "--"}`],
+      ["어제·오늘 차이", rmssd !== null ? `${Math.round(rmssd)}분` : "--", "하루 사이 급변 폭"],
+      ["취침 시각 흔들림", sdOnset !== null ? `${Math.round(sdOnset)}분` : "--", "작을수록 일정"],
+      ["기상 시각 흔들림", sdWake !== null ? `${Math.round(sdWake)}분` : "--", "작을수록 일정"],
+      ["한가운데 시각 흔들림", sdMid !== null ? `${Math.round(sdMid)}분` : "--", "작을수록 일정"],
+    ],
+    ja: [
+      ["規則性スコア (SRI)", sri !== null ? `${sri}` : "--", "100に近いほど一定"],
+      ["睡眠時間のばらつき", sdTst !== null ? `${Math.round(sdTst)}分` : "--", `変動幅 ${cvTst !== null ? cvTst.toFixed(1) + "%" : "--"}`],
+      ["昨日と今日の差", rmssd !== null ? `${Math.round(rmssd)}分` : "--", "1日ごとの変化幅"],
+      ["寝る時刻のブレ", sdOnset !== null ? `${Math.round(sdOnset)}分` : "--", "小さいほど一定"],
+      ["起きる時刻のブレ", sdWake !== null ? `${Math.round(sdWake)}分` : "--", "小さいほど一定"],
+      ["真ん中時刻のブレ", sdMid !== null ? `${Math.round(sdMid)}分` : "--", "小さいほど一定"],
+    ],
+    en: [
+      ["Regularity (SRI)", sri !== null ? `${sri}` : "--", "Closer to 100 = steadier"],
+      ["Sleep length swing", sdTst !== null ? `${Math.round(sdTst)}m` : "--", `Spread ${cvTst !== null ? cvTst.toFixed(1) + "%" : "--"}`],
+      ["Night-to-night jump", rmssd !== null ? `${Math.round(rmssd)}m` : "--", "Day-to-day shift"],
+      ["Bedtime swing", sdOnset !== null ? `${Math.round(sdOnset)}m` : "--", "Smaller = steadier"],
+      ["Wake time swing", sdWake !== null ? `${Math.round(sdWake)}m` : "--", "Smaller = steadier"],
+      ["Mid-sleep swing", sdMid !== null ? `${Math.round(sdMid)}m` : "--", "Smaller = steadier"],
+    ],
+  }[lang];
+  document.getElementById("iivGrid").innerHTML = lblMap.map(([lb, val, sub]) => `<div class="stat-box"><div class="stat-label">${lb}</div><div class="stat-val">${val}</div><div class="stat-sub">${sub}</div></div>`).join("");
+  const rfb = document.getElementById("rhythmFeedback");
+  const sjlMin = (wdAvg !== null && weAvg !== null) ? Math.abs(weAvg - wdAvg) : null;
+  if (asc.length < 3) {
+    const msg = {
+      ko: ["기록 모으는 중", `지금까지 ${asc.length}일 기록됐어요`, "최소 3일 이상 쌓이면 규칙성과 리듬 흔들림을 정확히 진단해 드려요.", "다음 할 일", "홈 탭에서 매일 누운 시각·일어난 시각만 가볍게 남겨 보세요."],
+      ja: ["データ収集中", `現在 ${asc.length}日分の記録があります`, "3日以上たまると、規則性やリズムのブレを詳しく判定できます。", "次にすること", "ホームタブで毎晩の就寝・起床時刻だけ気軽に記録してみましょう。"],
+      en: ["Gathering data", `${asc.length} day(s) logged so far`, "Log at least 3 days to unlock a clear verdict on your rhythm and consistency.", "Next step", "Keep logging bedtime and wake time on the Home tab."]
+    }[lang];
+    rfb.innerHTML = `<div class="fb-card info"><div class="fb-head"><span class="fb-pill">${msg[0]}</span><span>${msg[1]}</span></div><div class="fb-body">${msg[2]}</div><div class="fb-next"><strong>${msg[3]}:</strong> ${msg[4]}</div></div>`;
+  } else {
+    const good = (sri === null || sri >= 75) && (sjlMin === null || sjlMin <= 45) && (sdWake === null || sdWake <= 45);
+    const alert = (sri !== null && sri < 55) || (sjlMin !== null && sjlMin > 90) || (sdWake !== null && sdWake > 75);
+    const cls = good ? "good" : alert ? "alert" : "warn";
+    const copy = {
+      ko: good
+        ? ["리듬 안정", "수면 시계가 꽤 일정해요", "평일·주말 차이와 기상 흔들림이 적어 몸이 덜 피곤한 흐름입니다.", "다음 할 일", "지금 기상 시각을 유지하면서 '나만의 실험' 탭으로 컨디션을 더 올려 보세요."]
+        : alert
+          ? ["리듬 흔들림 큼", "취침·기상 시각이 많이 달라요", "주말 늦잠이나 들쭉날쭉한 취침 때문에 몸이 시차를 겪고 있을 수 있어요.", "다음 할 일", "내일부터 3일만 기상 시각을 ±30분 안에 고정해 보세요. 밤잠보다 효과가 빨라요."]
+          : ["조금 들쭉날쭉", "기본은 괜찮지만 약간 흔들려요", "기상 시각이나 주말 수면 한가운데 시각을 조금만 줄여도 아침이 훨씬 가벼워집니다.", "다음 할 일", "주말 늦잠을 평일 기상 +1시간 이내로 줄이는 것부터 시도해 보세요."],
+      ja: good
+        ? ["リズム安定", "体内時計がとても整っています", "平日と休日の差や起床のブレが少なく、疲れにくい良いペースです。", "次にすること", "今の起床時刻を保ちつつ、「自分の実験」でさらに質を高めてみましょう。"]
+        : alert
+          ? ["ブレが大きめ", "寝起きの時刻が大きく揺れています", "休日の寝坊や不規則な就寝で、時差ボケのような負担が出ているかもしれません。", "次にすること", "まずは3日間、起床時刻を±30分以内にそろえてみましょう。一番効きやすい一歩です。"]
+          : ["やや不規則", "土台はOK、少しだけ揺れています", "起床時刻や休日の寝坊を少し整えるだけで、朝のすっきり感が変わります。", "次にすること", "休日の起床を平日+1時間以内に収めることから始めてみましょう。"],
+      en: good
+        ? ["Steady Rhythm", "Your body clock is nicely aligned", "Low weekday–weekend shift and steady wake times support easier mornings.", "Next step", "Keep this wake time and fine-tune energy in the Experiment tab."]
+        : alert
+          ? ["High Swing", "Your sleep schedule shifts quite a bit", "Large swings or weekend catch-up sleep can create mini jetlag.", "Next step", "Try anchoring your wake time within ±30 min for the next 3 mornings."]
+          : ["Slightly Uneven", "Solid base with mild drift", "Tightening your wake window slightly can make mornings noticeably lighter.", "Next step", "Aim to keep weekend wake times within 1 hour of weekdays."],
+    }[lang];
+    rfb.innerHTML = `<div class="fb-card ${cls}"><div class="fb-head"><span class="fb-pill">${copy[0]}</span><span>${copy[1]}</span></div><div class="fb-body">${copy[2]}</div><div class="fb-next"><strong>${copy[3]}:</strong> ${copy[4]}</div></div>`;
+  }
+  document.getElementById("sriDisclaimer").textContent = L.sriDisclaimer;
+
+  // 48h Double-Plotted Actogram
+  const wrap = document.getElementById("actogramWrap");
+  if (asc.length < 2) {
+    wrap.innerHTML = `<div class="info-box">${L.actoEmpty}</div>`;
+  } else {
+    const W = 520, rowH = 20, padL = 52, padT = 22, innerW = W - padL - 10;
+    const rows = asc.slice(-14);
+    const H = padT + (rows.length - 1) * rowH + 20;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; min-width:340px; height:auto; display:block;">`;
+    // Hour gridlines
+    [0, 6, 12, 18, 24, 30, 36, 42, 48].forEach(hr => {
+      const x = padL + (hr / 48) * innerW;
+      svg += `<line x1="${x}" y1="${padT - 6}" x2="${x}" y2="${H - 8}" stroke="var(--border)" stroke-width="${hr === 24 ? 1.4 : 0.7}" stroke-dasharray="${hr === 24 ? '' : '2,2'}"/>`;
+      svg += `<text x="${x}" y="${padT - 10}" text-anchor="middle" font-size="9" fill="var(--muted)" font-family="JetBrains Mono">${hr % 24}h</text>`;
+    });
+    function drawBars(entry, offsetHr, y) {
+      const b = parseClock(entry.bed), w = parseClock(entry.wake);
+      const col = isWeekendDate(entry.date) ? "var(--teal)" : "var(--indigo)";
+      const segs = b > w ? [[0, w], [b, 1440]] : [[b, w]];
+      return segs.map(([s, e]) => {
+        const x = padL + ((offsetHr * 60 + s) / 2880) * innerW;
+        const bw = Math.max(2, ((e - s) / 2880) * innerW);
+        return `<rect x="${x.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="12" rx="3" fill="${col}" opacity="0.88"/>`;
+      }).join("");
+    }
+    for (let i = 0; i < rows.length - 1; i++) {
+      const y = padT + i * rowH;
+      svg += `<text x="0" y="${y + 10}" font-size="9.5" fill="var(--muted)" font-family="JetBrains Mono">${rows[i].date.slice(5)}</text>`;
+      svg += drawBars(rows[i], 0, y);
+      svg += drawBars(rows[i + 1], 24, y);
+    }
+    svg += `</svg>`;
+    wrap.innerHTML = svg;
+  }
+  document.getElementById("actoNote").textContent = L.actoNote;
+  renderAllTrends(asc);
+}
+
+function drawMiniLineSVG(points, color, unit, minV, maxV) {
+  if (!points.length) return "";
+  const W = 280, H = 92, pL = 30, pR = 12, pT = 12, pB = 22;
+  const vals = points.map(p => p.v);
+  const lo = minV !== undefined ? minV : Math.min(...vals);
+  const hi = maxV !== undefined ? maxV : Math.max(...vals);
+  const span = Math.max(1, hi - lo);
+  const xAt = i => points.length === 1 ? (pL + (W - pL - pR) / 2) : pL + (i / (points.length - 1)) * (W - pL - pR);
+  const yAt = v => pT + (1 - (v - lo) / span) * (H - pT - pB);
+  const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(p.v).toFixed(1)}`).join(" ");
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">`;
+  svg += `<line x1="${pL}" y1="${pT}" x2="${W - pR}" y2="${pT}" stroke="var(--border)" stroke-dasharray="2,2" stroke-width="0.8"/>`;
+  svg += `<line x1="${pL}" y1="${H - pB}" x2="${W - pR}" y2="${H - pB}" stroke="var(--border)" stroke-width="0.9"/>`;
+  svg += `<text x="${pL - 4}" y="${pT + 4}" text-anchor="end" font-size="9" fill="var(--muted)" font-family="JetBrains Mono">${Math.round(hi)}</text>`;
+  svg += `<text x="${pL - 4}" y="${H - pB + 3}" text-anchor="end" font-size="9" fill="var(--muted)" font-family="JetBrains Mono">${Math.round(lo)}</text>`;
+  if (points.length >= 2) svg += `<path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  points.forEach((p, i) => {
+    const cx = xAt(i), cy = yAt(p.v);
+    svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.2" fill="${color}"/>`;
+  });
+  const firstD = points[0].d.slice(5), lastD = points[points.length - 1].d.slice(5);
+  svg += `<text x="${pL}" y="${H - 6}" font-size="9" fill="var(--muted)" font-family="JetBrains Mono">${firstD}</text>`;
+  if (points.length > 1) svg += `<text x="${W - pR}" y="${H - 6}" text-anchor="end" font-size="9" fill="var(--muted)" font-family="JetBrains Mono">${lastD}</text>`;
+  svg += `</svg>`;
+  return svg;
+}
+
+function renderTrendCard(title, points, color, unit, minV, maxV, emptyTxt) {
+  if (!points.length) {
+    return `<div class="trend-card"><div class="trend-head"><span class="trend-title">${title}</span></div><div class="trend-empty">${emptyTxt}</div></div>`;
+  }
+  const latest = points[points.length - 1].v;
+  const avg = (points.reduce((a, p) => a + p.v, 0) / points.length);
+  const metaTxt = {
+    ko: `최근 ${Number.isInteger(latest) ? latest : latest.toFixed(1)}${unit} · 평균 ${avg.toFixed(1)}${unit}`,
+    ja: `最新 ${Number.isInteger(latest) ? latest : latest.toFixed(1)}${unit} · 平均 ${avg.toFixed(1)}${unit}`,
+    en: `Last ${Number.isInteger(latest) ? latest : latest.toFixed(1)}${unit} · Avg ${avg.toFixed(1)}${unit}`
+  }[lang];
+  return `<div class="trend-card">
+    <div class="trend-head"><span class="trend-title">${title}</span><span class="trend-meta">${metaTxt}</span></div>
+    ${drawMiniLineSVG(points.slice(-21), color, unit, minV, maxV)}
+  </div>`;
+}
+
+function renderAllTrends(asc) {
+  const lbl = {
+    ko: ["수면 변화 추이", "모든 기록 추이", "실제 잔 시간", "분", "오늘 컨디션", "점", "잘 잔 비율", "%", "개운함", "점", "스트레스", "점", "기록이 쌓이면 그래프가 그려져요."],
+    ja: ["睡眠の変化グラフ", "全記録の推移", "実際に眠れた時間", "分", "今日の体調", "点", "よく眠れた割合", "%", "すっきり感", "点", "ストレス", "点", "記録がたまるとグラフが表示されます。"],
+    en: ["ALL METRIC TRENDS", "Your Sleep Trends Over Time", "Time asleep", "m", "Energy", "", "Sleep efficiency", "%", "Refreshed", "", "Stress", "", "Log entries to plot this trend."],
+  }[lang];
+  document.getElementById("allTrendKicker").textContent = lbl[0];
+  document.getElementById("allTrendTitle").textContent = lbl[1];
+  const durPts = asc.map(e => ({ d: e.date, v: Number(e.mins || 0) }));
+  const condPts = asc.map(e => ({ d: e.date, v: Number(e.cond || 3) }));
+  const sePts = asc.filter(e => e.se !== undefined).map(e => ({ d: e.date, v: Number(e.se) }));
+  const refPts = asc.filter(e => e.refresh !== undefined && e.refresh !== null && e.refresh !== "").map(e => ({ d: e.date, v: Number(e.refresh) }));
+  const strPts = asc.filter(e => e.stress !== undefined && e.stress !== null && e.stress !== "").map(e => ({ d: e.date, v: Number(e.stress) }));
+  document.getElementById("allTrendsGrid").innerHTML = [
+    renderTrendCard(lbl[2], durPts, "var(--indigo)", lbl[3], undefined, undefined, lbl[12]),
+    renderTrendCard(lbl[4], condPts, "var(--teal)", lbl[5], 1, 5, lbl[12]),
+    renderTrendCard(lbl[6], sePts, "var(--good)", lbl[7], 60, 100, lbl[12]),
+    renderTrendCard(lbl[8], refPts, "#7c3aed", lbl[9], 0, 100, lbl[12]),
+    renderTrendCard(lbl[10], strPts, "var(--warn)", lbl[11], 1, 5, lbl[12]),
+  ].join("");
+}
+
+function getKeyedHistory(prefix) {
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(prefix)) {
+      const date = k.slice(prefix.length);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) out.push({ date, raw: localStorage.getItem(k) });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function renderCheckTrends() {
+  const L = t();
+  const lbl = {
+    ko: ["체크 기록 · 추이", "졸림 · 건강 체크 변화 추이", "졸림 정도 (1~9)", "점", "6가지 수면 건강 점수", "점", "수면 타입 변화 기록", "아직 날짜별 기록이 없어요."],
+    ja: ["チェック履歴・推移", "眠気・健康チェックの変化", "今の眠気 (1~9)", "点", "6つの睡眠スコア", "点", "睡眠タイプの記録", "まだ日別の記録がありません。"],
+    en: ["CHECK HISTORY & TRENDS", "Sleepiness & Health Check Trends", "Sleepiness (1–9)", "", "6-part Sleep Health", "", "Sleep Type History", "No dated check history yet."],
+  }[lang];
+  document.getElementById("chkTrendKicker").textContent = lbl[0];
+  document.getElementById("chkTrendTitle").textContent = lbl[1];
+  const kssPts = getKeyedHistory("sleep:kss:").map(x => ({ d: x.date, v: Number(x.raw || 0) })).filter(x => x.v >= 1 && x.v <= 9);
+  const satPts = getKeyedHistory("sleep:hist:rusated:").map(x => {
+    try { const o = JSON.parse(x.raw); return { d: x.date, v: Number(o.sum || 0) }; } catch { return null; }
+  }).filter(Boolean);
+  document.getElementById("checkTrendsGrid").innerHTML = [
+    renderTrendCard(lbl[2], kssPts, "var(--warn)", lbl[3], 1, 9, lbl[7]),
+    renderTrendCard(lbl[4], satPts, "var(--good)", lbl[5], 0, 12, lbl[7]),
+  ].join("");
+
+  const cHist = getKeyedHistory("sleep:hist:rmeq:").map(x => {
+    try { const o = JSON.parse(x.raw); return { d: x.date, score: o.score, label: L.chronoRes(o.score) }; } catch { return null; }
+  }).filter(Boolean).reverse().slice(0, 10);
+  const wrap = document.getElementById("chronoHistWrap");
+  if (!cHist.length) {
+    wrap.innerHTML = `<div class="trend-card"><div class="trend-head"><span class="trend-title">${lbl[6]}</span></div><div class="trend-empty">${lbl[7]}</div></div>`;
+  } else {
+    wrap.innerHTML = `<div class="trend-card"><div class="trend-head"><span class="trend-title">${lbl[6]}</span></div><div class="hist-pills">${cHist.map(h => `<div class="hist-pill-row"><span class="hist-date">${h.d}</span><strong>${h.label}</strong></div>`).join("")}</div></div>`;
+  }
+}
+
+function renderInsights(allEntries) {
+  const L = t();
+  const keys = ["caffeine", "exercise", "screen", "family", "lateMeal", "alcohol"];
+  const list = document.getElementById("factorsList");
+  const rows = [];
+  keys.forEach(k => {
+    const withE = allEntries.filter(e => (e.routines || []).includes(k));
+    const withoutE = allEntries.filter(e => !(e.routines || []).includes(k));
+    if (withE.length >= 1 && withoutE.length >= 1) {
+      const avgWith = withE.reduce((a, e) => a + e.mins, 0) / withE.length;
+      const avgOut = withoutE.reduce((a, e) => a + e.mins, 0) / withoutE.length;
+      const dMin = Math.round(avgWith - avgOut);
+      const dCond = (withE.reduce((a, e) => a + Number(e.cond || 3), 0) / withE.length) -
+                    (withoutE.reduce((a, e) => a + Number(e.cond || 3), 0) / withoutE.length);
+      rows.push({ label: L.routines[k], dMin, dCond, nW: withE.length, nO: withoutE.length });
+    }
+  });
+  if (!rows.length) {
+    list.innerHTML = `<div class="info-box">${L.insNeedMore}</div>`;
+  } else {
+    rows.sort((a, b) => Math.abs(b.dMin) - Math.abs(a.dMin));
+    list.innerHTML = rows.map(r => {
+      const cls = r.dMin > 3 ? "badge-pos" : r.dMin < -3 ? "badge-neg" : "badge-neu";
+      const sign = r.dMin > 0 ? "+" : "";
+      const cSign = r.dCond > 0 ? "+" : "";
+      return `<div class="factor-row">
+        <div><strong>${r.label}</strong><div style="font-size:11.5px; color:var(--muted);">ON ${r.nW}d vs OFF ${r.nO}d · ΔCond ${cSign}${r.dCond.toFixed(1)}</div></div>
+        <span class="${cls}">${sign}${r.dMin}m TST</span>
+      </div>`;
+    }).join("");
+  }
+  const ifb = document.getElementById("insFeedback");
+  if (!rows.length) {
+    const m = {
+      ko: ["힌트 대기", "아직 비교할 습관 기록이 부족해요", "같은 습관을 한 날과 안 한 날이 각각 1일 이상 생기면 수면시간 차이를 계산해 드려요.", "다음 할 일", "홈 탭에서 카페인·운동·폰 줄이기·야식·술 체크를 함께 눌러 저장해 보세요."],
+      ja: ["ヒント待ち", "比較できる習慣データがまだ少なめです", "同じ習慣を「した日」と「しない日」が1日以上ずつあると差を計算できます。", "次にすること", "ホームタブでカフェイン・運動・夜食などのチェックも合わせて保存してみましょう。"],
+      en: ["Waiting for data", "Not enough habit comparisons yet", "Once you have at least 1 ON day and 1 OFF day for a habit, we'll compare the difference.", "Next step", "Check habit chips like caffeine, exercise, or late meal on the Home tab."]
+    }[lang];
+    ifb.innerHTML = `<div class="fb-card info"><div class="fb-head"><span class="fb-pill">${m[0]}</span><span>${m[1]}</span></div><div class="fb-body">${m[2]}</div><div class="fb-next"><strong>${m[3]}:</strong> ${m[4]}</div></div>`;
+  } else {
+    const best = [...rows].sort((a, b) => b.dMin - a.dMin)[0];
+    const worst = [...rows].sort((a, b) => a.dMin - b.dMin)[0];
+    const m = {
+      ko: ["핵심 힌트", `${best.label} → 평균 ${best.dMin >= 0 ? '+' : ''}${best.dMin}분`, worst.dMin < -5 ? `반대로 ${worst.label} 날은 평균 ${worst.dMin}분 짧게 잤어요.` : "기록된 습관들이 대체로 수면과 무난한 관계를 보이고 있어요.", "다음 할 일", "이 힌트가 진짜 효과인지 '나만의 실험' 탭에서 A/B로 직접 확인해 보세요."],
+      ja: ["注目ヒント", `${best.label} → 平均 ${best.dMin >= 0 ? '+' : ''}${best.dMin}分`, worst.dMin < -5 ? `反対に ${worst.label} の日は平均 ${worst.dMin}分 短くなっています。` : "記録された習慣はおおむね良い傾向に見えます。", "次にすること", "「自分の実験」タブでA/Bテストすると、本当に効くか確かめられます。"],
+      en: ["Top Hint", `${best.label} → ${best.dMin >= 0 ? '+' : ''}${best.dMin}m avg`, worst.dMin < -5 ? `By contrast, ${worst.label} nights averaged ${worst.dMin}m shorter.` : "Your tracked habits look broadly steady with sleep length.", "Next step", "Test this clue directly in the Experiment tab with an A/B check."]
+    }[lang];
+    ifb.innerHTML = `<div class="fb-card good"><div class="fb-head"><span class="fb-pill">${m[0]}</span><span>${m[1]}</span></div><div class="fb-body">${m[2]}</div><div class="fb-next"><strong>${m[3]}:</strong> ${m[4]}</div></div>`;
+  }
+  document.getElementById("insDisclaimer").textContent = L.insDisclaimer;
+  document.getElementById("scopeBox").innerHTML = L.scopeText;
+}
+
+function renderCheck(ds) {
+  const L = t();
+  const savedKss = Number(localStorage.getItem("sleep:kss:" + ds) || 0);
+  const kg = document.getElementById("kssGrid");
+  kg.innerHTML = [1,2,3,4,5,6,7,8,9].map(v => `<button type="button" class="kss-btn ${savedKss === v ? "active" : ""}" data-kss="${v}">${v}</button>`).join("");
+  document.getElementById("kssStatus").textContent = savedKss ? `${ds} · ${savedKss}/9 — ${L.kssLabels[savedKss - 1]}` : `${ds}: 1 (${L.kssLabels[0]}) ~ 9 (${L.kssLabels[8]})`;
+  const kfb = document.getElementById("kssFeedback");
+  if (savedKss) {
+    const f = L.kssFeedback(savedKss);
+    kfb.innerHTML = `<div class="fb-card ${f.cls}">
+      <div class="fb-head"><span class="fb-pill">${f.pill}</span><span>${f.title}</span></div>
+      <div class="fb-body">${f.body}</div>
+      <div class="fb-next"><strong>${f.nextLabel}:</strong> ${f.next}</div>
+    </div>`;
+  } else {
+    kfb.innerHTML = `<div class="info-box" style="margin-top:8px;">${L.kssPrompt}</div>`;
+  }
+
+  // Chronotype brief check
+  let chronoAns = {};
+  try { chronoAns = JSON.parse(localStorage.getItem("sleep:check:rmeq") || "{}"); } catch {}
+  document.getElementById("chronoList").innerHTML = L.chronoQs.map(q => `
+    <div class="q-item">
+      <span>${q.text}</span>
+      <div class="q-btns">${q.opts.map((o, idx) => `<button type="button" class="q-btn ${chronoAns[q.k] === idx ? "active" : ""}" data-cq="${q.k}" data-cv="${idx}">${o}</button>`).join("")}</div>
+    </div>`).join("");
+  const cKeys = Object.keys(chronoAns);
+  const cBox = document.getElementById("chronoResult");
+  if (cKeys.length >= 3) {
+    const score = cKeys.reduce((a, k) => a + (2 - Number(chronoAns[k])), 0);
+    const cf = L.chronoFeedback(score);
+    cBox.innerHTML = `<div class="fb-card ${cf.cls}">
+      <div class="fb-head"><span class="fb-pill">${cf.pill}</span><span>${cf.title}</span></div>
+      <div class="fb-body">${cf.body}</div>
+      <div class="fb-next"><strong>${cf.nextLabel}:</strong> ${cf.next}</div>
+    </div>`;
+  } else {
+    cBox.innerHTML = `<div class="info-box" style="margin-top:10px;">${L.chronoNeed(3 - cKeys.length)}</div>`;
+  }
+
+  // 6D Sleep health check
+  let satedAns = {};
+  try { satedAns = JSON.parse(localStorage.getItem("sleep:check:rusated") || "{}"); } catch {}
+  document.getElementById("satedList").innerHTML = L.satedQs.map((q, qi) => `
+    <div class="q-item">
+      <span>${q}</span>
+      <div class="q-btns">${L.satedOpts.map((o, idx) => `<button type="button" class="q-btn ${satedAns[qi] === idx ? "active" : ""}" data-sq="${qi}" data-sv="${idx}">${o}</button>`).join("")}</div>
+    </div>`).join("");
+  const sKeys = Object.keys(satedAns);
+  const sBox = document.getElementById("satedResult");
+  if (sKeys.length) {
+    const sum = sKeys.reduce((a, k) => a + Number(satedAns[k]), 0);
+    let weakIdx = -1, minVal = 99;
+    sKeys.forEach(k => { const v = Number(satedAns[k]); if (v < minVal) { minVal = v; weakIdx = Number(k); } });
+    if (minVal >= 2) weakIdx = -1;
+    const sf = L.satedSummary(sum, L.satedQs.length * 2, sKeys.length, L.satedQs.length, weakIdx);
+    const nextTxt = sf.next || (weakIdx >= 0 ? `<strong>${L.satedNames[weakIdx]}</strong> — ${L.satedTips[weakIdx]}` : L.satedTips[0]);
+    sBox.innerHTML = `<div class="fb-card ${sf.cls}">
+      <div class="fb-head"><span class="fb-pill">${sf.pill}</span><span>${sf.title}</span></div>
+      <div class="fb-body">${sf.body}</div>
+      <div class="fb-next"><strong>${sf.nextLabel}:</strong> ${nextTxt}</div>
+    </div>`;
+  } else {
+    sBox.innerHTML = "";
+  }
+  document.getElementById("licenseNote").textContent = L.licenseNote;
+  renderCheckTrends();
+}
+
+function renderExp(ds, allEntries) {
+  const L = t();
+  const activeId = localStorage.getItem("sleep:exp:active") || "";
+  document.getElementById("expGrid").innerHTML = L.exps.map(ex => `
+    <div class="exp-card ${activeId === ex.id ? "active" : ""}" data-exp="${ex.id}">
+      <strong style="font-size:14px;">${ex.title}</strong>
+      <div style="font-size:12px; color:var(--muted); margin-top:4px;">A: ${ex.a}<br>B: ${ex.b}</div>
+    </div>`).join("");
+
+  const assignBox = document.getElementById("expAssign");
+  const resBox = document.getElementById("expResultBox");
+  const activeExp = L.exps.find(x => x.id === activeId);
+  const efb = document.getElementById("expFeedback");
+  if (!activeExp) { assignBox.style.display = "none"; resBox.innerHTML = ""; efb.innerHTML = ""; return; }
+  assignBox.style.display = "flex";
+  const todayArm = localStorage.getItem("sleep:exp:log:" + ds) || "";
+  const badge = document.getElementById("expArmBadge");
+  badge.textContent = todayArm || "?";
+  badge.className = "exp-arm" + (todayArm === "B" ? " b" : "");
+  document.getElementById("expArmText").textContent = todayArm === "A" ? activeExp.a : todayArm === "B" ? activeExp.b : "-";
+
+  // Calculate B - A across entries
+  const aList = [], bList = [];
+  allEntries.forEach(e => {
+    const arm = localStorage.getItem("sleep:exp:log:" + e.date);
+    if (arm === "A") aList.push(e);
+    else if (arm === "B") bList.push(e);
+  });
+  if (!aList.length || !bList.length) {
+    resBox.innerHTML = `<div class="info-box">${L.expNeedBoth} (A: ${aList.length}d, B: ${bList.length}d)</div>`;
+    const need = !aList.length && !bList.length ? "A / B" : (!aList.length ? "A" : "B");
+    const em = {
+      ko: ["실험 진행 중", todayArm ? `오늘은 ${todayArm} 조건으로 기록됐어요` : "오늘의 조건을 골라 주세요", `비교 결과를 보려면 ${need} 날 기록이 최소 1일 더 필요해요.`, "다음 할 일", "오늘 수면 기록도 홈 탭에서 함께 저장하면 자동으로 B − A 차이를 계산합니다."],
+      ja: ["実験中", todayArm ? `今日は ${todayArm} 条件で記録済み` : "今日の条件を選んでください", `比較結果を見るには ${need} の日がもう1日必要です。`, "次にすること", "ホームタブで今日の睡眠記録も保存すると、自動で B − A の差を出します。"],
+      en: ["In Progress", todayArm ? `Logged as condition ${todayArm} today` : "Pick today's condition", `We need at least 1 more ${need} day to calculate the comparison.`, "Next step", "Save tonight's sleep on the Home tab to automatically update B − A."]
+    }[lang];
+    efb.innerHTML = `<div class="fb-card info"><div class="fb-head"><span class="fb-pill">${em[0]}</span><span>${em[1]}</span></div><div class="fb-body">${em[2]}</div><div class="fb-next"><strong>${em[3]}:</strong> ${em[4]}</div></div>`;
+  } else {
+    const aTst = aList.reduce((a, e) => a + e.mins, 0) / aList.length;
+    const bTst = bList.reduce((a, e) => a + e.mins, 0) / bList.length;
+    const diff = Math.round(bTst - aTst);
+    const aCond = aList.reduce((a, e) => a + Number(e.cond || 3), 0) / aList.length;
+    const bCond = bList.reduce((a, e) => a + Number(e.cond || 3), 0) / bList.length;
+    const dCond = Number((bCond - aCond).toFixed(1));
+    resBox.innerHTML = `<div class="stat-grid">
+      <div class="stat-box"><div class="stat-label">A (${aList.length}d)</div><div class="stat-val">${Math.round(aTst)}m</div><div class="stat-sub">★${aCond.toFixed(1)}</div></div>
+      <div class="stat-box"><div class="stat-label">B (${bList.length}d)</div><div class="stat-val" style="color:var(--teal);">${Math.round(bTst)}m</div><div class="stat-sub">★${bCond.toFixed(1)}</div></div>
+      <div class="stat-box"><div class="stat-label">Δ (B − A)</div><div class="stat-val" style="color:${diff >= 0 ? 'var(--good)' : 'var(--alert)'};">${diff >= 0 ? '+' : ''}${diff}m</div><div class="stat-sub">Δ★ ${dCond >= 0 ? '+' : ''}${dCond.toFixed(1)}</div></div>
+    </div>`;
+    const cls = (diff >= 10 || dCond >= 0.3) ? "good" : (diff <= -10 || dCond <= -0.3) ? "warn" : "info";
+    const enough = aList.length >= 3 && bList.length >= 3;
+    const em = {
+      ko: cls === "good"
+        ? ["B가 좋아요!", `새 습관(B)에서 평균 ${diff >= 0 ? '+' : ''}${diff}분 · 컨디션 ${dCond >= 0 ? '+' : ''}${dCond.toFixed(1)}`, "현재까지 B 조건이 더 나은 흐름을 보이고 있어요.", "다음 할 일", enough ? "충분히 모였어요! 이 습관을 평소 루틴으로 이어 가 보세요." : "A·B 각 3일 이상 모으면 훨씬 믿을 만한 결과가 됩니다."]
+        : cls === "warn"
+          ? ["A가 나았어요", `새 습관(B)에서 평균 ${diff}분 · 컨디션 ${dCond.toFixed(1)}`, "아직은 기존 습관(A) 때가 더 편안했을 수 있어요.", "다음 할 일", enough ? "무리해서 이어 가지 말고 다른 실험 항목으로 바꿔 보세요." : "날짜 수가 적으니 며칠 더 확인한 뒤 결정해 보세요."]
+          : ["거의 비슷해요", `A와 B 차이: ${diff >= 0 ? '+' : ''}${diff}분 · 컨디션 ${dCond >= 0 ? '+' : ''}${dCond.toFixed(1)}`, "아직 뚜렷한 차이가 보이지 않아요.", "다음 할 일", enough ? "이 습관은 영향이 작을 수 있어요. 다른 실험을 해 보세요!" : "며칠 더 번갈아 기록하면 차이가 선명해져요."],
+      ja: cls === "good"
+        ? ["Bが好調！", `新しい習慣(B)で平均 ${diff >= 0 ? '+' : ''}${diff}分 · 体調 ${dCond >= 0 ? '+' : ''}${dCond.toFixed(1)}`, "今のところB条件のほうが調子がいい傾向です。", "次にすること", enough ? "十分たまったので、普段の習慣にしてみましょう。" : "A・B各3日以上ためると、さらに確かになります。"]
+        : cls === "warn"
+          ? ["Aの方が良さそう", `新しい習慣(B)で平均 ${diff}分 · 体調 ${dCond.toFixed(1)}`, "今のところは普段通り(A)の方が合っているかもしれません。", "次にすること", enough ? "無理に続けず、別の実験に切り替えてみましょう。" : "日数が少ないので、あと数日試して判断しましょう。"]
+          : ["ほぼ同じ", `AとBの差: ${diff >= 0 ? '+' : ''}${diff}分 · 体調 ${dCond >= 0 ? '+' : ''}${dCond.toFixed(1)}`, "まだはっきりした差は見えていません。", "次にすること", enough ? "影響は小さめかも。別の実験を試してみましょう。" : "あと数日交互に記録すると差が見えやすくなります。"],
+      en: cls === "good"
+        ? ["B is winning!", `New habit (B): ${diff >= 0 ? '+' : ''}${diff}m · energy ${dCond >= 0 ? '+' : ''}${dCond.toFixed(1)}`, "So far, condition B looks better for your sleep.", "Next step", enough ? "Strong enough to keep—make it part of your regular routine!" : "Aim for 3+ days each for A and B to be more confident."]
+        : cls === "warn"
+          ? ["A did better", `New habit (B): ${diff}m · energy ${dCond.toFixed(1)}`, "So far, your usual routine (A) appears more comfortable.", "Next step", enough ? "No need to force B—try another experiment." : "Keep logging a couple more days before deciding."]
+          : ["About the same", `B − A: ${diff >= 0 ? '+' : ''}${diff}m · energy ${dCond >= 0 ? '+' : ''}${dCond.toFixed(1)}`, "No clear winner yet between A and B.", "Next step", enough ? "This habit may have a small effect—try another test!" : "A few more alternating days will make the trend clearer."],
+    }[lang];
+    efb.innerHTML = `<div class="fb-card ${cls}"><div class="fb-head"><span class="fb-pill">${em[0]}</span><span>${em[1]}</span></div><div class="fb-body">${em[2]}</div><div class="fb-next"><strong>${em[3]}:</strong> ${em[4]}</div></div>`;
+  }
+
+  // Experiment timeline
+  const tlTitle = { ko: "실험 기록 타임라인", ja: "実験ログ履歴", en: "Experiment Timeline" }[lang];
+  const tlEmpty = { ko: "아직 A/B 기록이 없어요.", ja: "まだA/B記録がありません。", en: "No A/B logs yet." }[lang];
+  const tlRows = getKeyedHistory("sleep:exp:log:").reverse().slice(0, 12).map(x => {
+    const en = allEntries.find(e => e.date === x.date);
+    const arm = x.raw === "B" ? "B" : "A";
+    const info = en ? `${Math.round(en.mins)}m · ★${en.cond || "-"}` : "-";
+    return `<div class="hist-pill-row"><span class="hist-date">${x.date}</span><span class="exp-arm ${arm === 'B' ? 'b' : ''}" style="font-size:11px; padding:1px 8px;">${arm}</span><span style="font-size:12px; color:var(--muted);">${info}</span></div>`;
+  });
+  document.getElementById("expTimelineWrap").innerHTML = `<div class="trend-card"><div class="trend-head"><span class="trend-title">${tlTitle}</span></div>${tlRows.length ? `<div class="hist-pills">${tlRows.join("")}</div>` : `<div class="trend-empty">${tlEmpty}</div>`}</div>`;
+}
+
+function renderHistory() {
+  const L = t();
+  const allEntries = getAllEntries();
+  renderScore(allEntries);
+  renderRhythm(allEntries);
+  renderInsights(allEntries);
+  renderCheck(dateInp.value || todayStr());
+  renderExp(dateInp.value || todayStr(), allEntries);
+
+  const entries = allEntries.slice(0, 7);
+  const chart = document.getElementById("chart");
+  const hist = document.getElementById("histList");
+  if (!entries.length) {
+    chart.innerHTML = `<div style="font-size:13px; color:var(--muted); padding:14px 0;">${L.emptyHist}</div>`;
+    hist.innerHTML = "";
+    return;
+  }
+  const ordered = [...entries].reverse();
+  const bars = ordered.map((e, i) => {
+    const hrs = Math.min(10, e.mins / 60);
+    const h = Math.round((hrs / 10) * 76);
+    const x = i * 44 + 12, y = 86 - h;
+    const fill = isWeekendDate(e.date) ? "var(--teal)" : "var(--indigo)";
+    return `<rect x="${x}" y="${y}" width="26" height="${h}" rx="6" fill="${fill}" opacity="0.9"/>
+      <text x="${x + 13}" y="${y - 5}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="JetBrains Mono">${hrs.toFixed(1)}h</text>
+      <text x="${x + 13}" y="102" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="JetBrains Mono">${e.date.slice(5)}</text>`;
+  }).join("");
+  chart.innerHTML = `<svg viewBox="0 0 ${Math.max(ordered.length * 44 + 16, 220)} 110" style="width:100%; height:auto; display:block;">${bars}</svg>`;
+
+  hist.innerHTML = entries.map(e => {
+    const we = isWeekendDate(e.date);
+    return `<div class="hist-item">
+      <div>
+        <strong class="mono">${e.date}</strong>
+        <span class="day-tag ${we ? "we" : ""}">${we ? L.weTag : L.wdTag}</span>
+        <div style="color:var(--muted); font-size:12px; margin-top:2px;">${e.bed}~${e.wake} · SE ${e.se}% · ${L.midShort} <span class="mono">${fmtClock(e.mid)}</span></div>
+      </div>
+      <div style="text-align:right;">
+        <span class="mono" style="font-weight:700;">${fmtMins(e.mins)}</span>
+        <span style="margin-left:7px;">★${e.cond}</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function applyLang() {
+  const L = t();
+  document.documentElement.lang = lang;
+  document.title = L.pageTitle;
+  document.getElementById("heroKicker").textContent = L.heroKicker;
+  document.getElementById("heroTitle").textContent = L.heroTitle;
+  document.getElementById("heroSub").textContent = L.heroSub;
+  document.getElementById("heroBadge").textContent = L.heroBadge;
+  document.getElementById("lblDate").textContent = L.lblDate;
+  document.getElementById("tabHome").textContent = L.tabs.home;
+  document.getElementById("tabRhythm").textContent = L.tabs.rhythm;
+  document.getElementById("tabInsights").textContent = L.tabs.insights;
+  document.getElementById("tabCheck").textContent = L.tabs.check;
+  document.getElementById("tabExp").textContent = L.tabs.exp;
+  document.getElementById("scoreKicker").textContent = L.scoreKicker;
+  document.getElementById("scoreTitle").textContent = L.scoreTitle;
+  document.getElementById("logKicker").textContent = L.logKicker;
+  document.getElementById("logTitle").textContent = L.logTitle;
+  document.getElementById("lblBed").textContent = L.lblBed;
+  document.getElementById("lblWake").textContent = L.lblWake;
+  document.getElementById("lblTIB").textContent = L.lblTIB;
+  document.getElementById("lblDur").textContent = L.lblDur;
+  document.getElementById("lblSE").textContent = L.lblSE;
+  document.getElementById("lblMid").textContent = L.lblMid;
+  document.getElementById("lblCond").textContent = L.lblCond;
+  document.getElementById("lblRoutine").textContent = L.lblRoutine;
+  document.getElementById("chipCaffeine").textContent = L.routines.caffeine;
+  document.getElementById("chipExercise").textContent = L.routines.exercise;
+  document.getElementById("chipScreen").textContent = L.routines.screen;
+  document.getElementById("chipFamily").textContent = L.routines.family;
+  document.getElementById("chipLateMeal").textContent = L.routines.lateMeal;
+  document.getElementById("chipAlcohol").textContent = L.routines.alcohol;
+  document.getElementById("csdToggleLabel").textContent = L.csdToggleLabel;
+  document.getElementById("lblSOL").textContent = L.lblSOL;
+  document.getElementById("lblWASO").textContent = L.lblWASO;
+  document.getElementById("lblNAW").textContent = L.lblNAW;
+  document.getElementById("lblNap").textContent = L.lblNap;
+  document.getElementById("lblRefresh").textContent = L.lblRefresh;
+  document.getElementById("lblStress").textContent = L.lblStress;
+  document.getElementById("lblMemo").textContent = L.lblMemo;
+  document.getElementById("memoInp").placeholder = L.memoPlaceholder;
+  document.getElementById("saveBtn").textContent = L.saveBtn;
+  document.getElementById("trendKicker").textContent = L.trendKicker;
+  document.getElementById("trendTitle").textContent = L.trendTitle;
+  document.getElementById("sjlKicker").textContent = L.sjlKicker;
+  document.getElementById("sjlTitle").textContent = L.sjlTitle;
+  document.getElementById("iivKicker").textContent = L.iivKicker;
+  document.getElementById("iivTitle").textContent = L.iivTitle;
+  document.getElementById("actoKicker").textContent = L.actoKicker;
+  document.getElementById("actoTitle").textContent = L.actoTitle;
+  document.getElementById("insKicker").textContent = L.insKicker;
+  document.getElementById("insTitle").textContent = L.insTitle;
+  document.getElementById("scopeKicker").textContent = L.scopeKicker;
+  document.getElementById("scopeTitle").textContent = L.scopeTitle;
+  document.getElementById("kssKicker").textContent = L.kssKicker;
+  document.getElementById("kssTitle").textContent = L.kssTitle;
+  document.getElementById("chronoKicker").textContent = L.chronoKicker;
+  document.getElementById("chronoTitle").textContent = L.chronoTitle;
+  document.getElementById("satedKicker").textContent = L.satedKicker;
+  document.getElementById("satedTitle").textContent = L.satedTitle;
+  document.getElementById("expKicker").textContent = L.expKicker;
+  document.getElementById("expTitle").textContent = L.expTitle;
+  document.getElementById("expSub").textContent = L.expSub;
+  document.getElementById("expTodayLabel").textContent = L.expTodayLabel;
+  document.getElementById("expLogABtn").textContent = L.expLogA;
+  document.getElementById("expLogBBtn").textContent = L.expLogB;
+  document.getElementById("expRandBtn").textContent = L.expRand;
+  document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
+  updateDur();
+  renderHistory();
+}
+
+const dateInp = document.getElementById("dateInp");
+const bedInp = document.getElementById("bedInp");
+const wakeInp = document.getElementById("wakeInp");
+const solInp = document.getElementById("solInp");
+const wasoInp = document.getElementById("wasoInp");
+const nawInp = document.getElementById("nawInp");
+const napInp = document.getElementById("napInp");
+const refreshInp = document.getElementById("refreshInp");
+const stressInp = document.getElementById("stressInp");
+const memoInp = document.getElementById("memoInp");
+let cond = 4, routines = new Set();
+dateInp.value = todayStr();
+
+function updateDur() {
+  if (!bedInp.value || !wakeInp.value) return;
+  const tib = calcTIB(bedInp.value, wakeInp.value);
+  const tst = calcTST(bedInp.value, wakeInp.value, solInp.value, wasoInp.value);
+  const se = Math.min(100, Math.round((tst / tib) * 100));
+  document.getElementById("tibText").textContent = `${Math.floor(tib / 60)}h ${tib % 60}m`;
+  document.getElementById("durText").textContent = `${Math.floor(tst / 60)}h ${tst % 60}m`;
+  document.getElementById("seText").textContent = `${se}%`;
+  document.getElementById("midText").textContent = fmtClock(calcMidMins(bedInp.value, wakeInp.value));
+}
+
+function loadDate(ds) {
+  const raw = localStorage.getItem("sleep:" + ds);
+  if (raw) {
+    try {
+      const obj = JSON.parse(raw);
+      bedInp.value = obj.bed || "23:30";
+      wakeInp.value = obj.wake || "06:45";
+      solInp.value = obj.sol ?? "";
+      wasoInp.value = obj.waso ?? "";
+      nawInp.value = obj.naw ?? "";
+      napInp.value = obj.nap ?? "";
+      refreshInp.value = obj.refresh ?? "";
+      stressInp.value = obj.stress ?? "";
+      cond = obj.cond || 4;
+      routines = new Set(obj.routines || []);
+      memoInp.value = obj.memo || "";
+    } catch {}
+  } else {
+    bedInp.value = "23:30"; wakeInp.value = "06:45";
+    solInp.value = ""; wasoInp.value = ""; nawInp.value = ""; napInp.value = "";
+    refreshInp.value = ""; stressInp.value = "";
+    cond = 4; routines = new Set(); memoInp.value = "";
+  }
+  syncButtons(); updateDur();
+}
+
+function syncButtons() {
+  document.querySelectorAll(".cond-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.v) === cond));
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", routines.has(c.dataset.r)));
+}
+
+// Event Listeners
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest(".tab-btn");
+  if (!b) return;
+  const tab = b.dataset.tab;
+  document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+  document.querySelectorAll(".tab-view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
+});
+document.querySelector(".lang-switch").addEventListener("click", e => {
+  const b = e.target.closest(".lang-btn");
+  if (!b || !I18N[b.dataset.lang] || b.dataset.lang === lang) return;
+  lang = b.dataset.lang;
+  localStorage.setItem("sleep:lang", lang);
+  applyLang();
+});
+[bedInp, wakeInp, solInp, wasoInp].forEach(el => el.addEventListener("input", updateDur));
+dateInp.addEventListener("change", () => { loadDate(dateInp.value); renderHistory(); });
+document.getElementById("condRow").addEventListener("click", e => {
+  const b = e.target.closest(".cond-btn"); if (!b) return;
+  cond = Number(b.dataset.v); syncButtons();
+});
+document.getElementById("chips").addEventListener("click", e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  if (routines.has(c.dataset.r)) routines.delete(c.dataset.r); else routines.add(c.dataset.r);
+  syncButtons();
+});
+document.getElementById("saveBtn").addEventListener("click", () => {
+  const ds = dateInp.value || todayStr();
+  const tib = calcTIB(bedInp.value, wakeInp.value);
+  const sol = Number(solInp.value) || 0;
+  const waso = Number(wasoInp.value) || 0;
+  const mins = calcTST(bedInp.value, wakeInp.value, sol, waso);
+  const se = Math.min(100, Math.round((mins / tib) * 100));
+  const mid = calcMidMins(bedInp.value, wakeInp.value);
+  localStorage.setItem("sleep:" + ds, JSON.stringify({
+    bed: bedInp.value, wake: wakeInp.value, tib, sol, waso,
+    naw: nawInp.value === "" ? undefined : Number(nawInp.value),
+    nap: napInp.value === "" ? undefined : Number(napInp.value),
+    refresh: refreshInp.value === "" ? undefined : Number(refreshInp.value),
+    stress: stressInp.value === "" ? undefined : Number(stressInp.value),
+    mins, se, mid, cond, routines: [...routines], memo: memoInp.value.trim()
+  }));
+  const btn = document.getElementById("saveBtn");
+  btn.textContent = t().savedToast;
+  setTimeout(() => { btn.textContent = t().saveBtn; }, 1400);
+  renderHistory();
+});
+document.getElementById("kssGrid").addEventListener("click", e => {
+  const b = e.target.closest(".kss-btn"); if (!b) return;
+  localStorage.setItem("sleep:kss:" + (dateInp.value || todayStr()), b.dataset.kss);
+  renderCheck(dateInp.value || todayStr());
+});
+document.getElementById("chronoList").addEventListener("click", e => {
+  const b = e.target.closest(".q-btn"); if (!b || !b.dataset.cq) return;
+  const ds = dateInp.value || todayStr();
+  let obj = {}; try { obj = JSON.parse(localStorage.getItem("sleep:check:rmeq") || "{}"); } catch {}
+  obj[b.dataset.cq] = Number(b.dataset.cv);
+  localStorage.setItem("sleep:check:rmeq", JSON.stringify(obj));
+  const cKeys = Object.keys(obj);
+  if (cKeys.length >= 3) {
+    const score = cKeys.reduce((a, k) => a + (2 - Number(obj[k])), 0);
+    localStorage.setItem("sleep:hist:rmeq:" + ds, JSON.stringify({ score, answers: obj }));
+  }
+  renderCheck(ds);
+});
+document.getElementById("satedList").addEventListener("click", e => {
+  const b = e.target.closest(".q-btn"); if (!b || b.dataset.sq === undefined) return;
+  const ds = dateInp.value || todayStr();
+  let obj = {}; try { obj = JSON.parse(localStorage.getItem("sleep:check:rusated") || "{}"); } catch {}
+  obj[b.dataset.sq] = Number(b.dataset.sv);
+  localStorage.setItem("sleep:check:rusated", JSON.stringify(obj));
+  const sKeys = Object.keys(obj);
+  const sum = sKeys.reduce((a, k) => a + Number(obj[k]), 0);
+  localStorage.setItem("sleep:hist:rusated:" + ds, JSON.stringify({ sum, max: 12, done: sKeys.length, answers: obj }));
+  renderCheck(ds);
+});
+document.getElementById("expGrid").addEventListener("click", e => {
+  const c = e.target.closest(".exp-card"); if (!c) return;
+  localStorage.setItem("sleep:exp:active", c.dataset.exp);
+  renderExp(dateInp.value || todayStr(), getAllEntries());
+});
+document.getElementById("expLogABtn").addEventListener("click", () => {
+  localStorage.setItem("sleep:exp:log:" + (dateInp.value || todayStr()), "A");
+  renderExp(dateInp.value || todayStr(), getAllEntries());
+});
+document.getElementById("expLogBBtn").addEventListener("click", () => {
+  localStorage.setItem("sleep:exp:log:" + (dateInp.value || todayStr()), "B");
+  renderExp(dateInp.value || todayStr(), getAllEntries());
+});
+document.getElementById("expRandBtn").addEventListener("click", () => {
+  const arm = Math.random() < 0.5 ? "A" : "B";
+  localStorage.setItem("sleep:exp:log:" + (dateInp.value || todayStr()), arm);
+  renderExp(dateInp.value || todayStr(), getAllEntries());
+});
+
+// Apple Health / Shortcuts automatic import hook (whywesleep://import?date=YYYY-MM-DD&bed=HH:MM&wake=HH:MM&sol=0&waso=0&naw=0&nap=0)
+function showHealthToast(msg) {
+  let el = document.getElementById("healthImportToast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "healthImportToast";
+    el.style.cssText = "position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:90vw;text-align:center;transition:opacity .25s ease;";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = "1";
+  clearTimeout(window.__healthToastTimer);
+  window.__healthToastTimer = setTimeout(() => { el.style.opacity = "0"; }, 3600);
+}
+
+window.__importHealthSleep = function(p) {
+  if (!p || typeof p !== "object") return false;
+  const normTime = (v) => {
+    const m = String(v || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    const h = Number(m[1]), mn = Number(m[2]);
+    if (h < 0 || h > 23 || mn < 0 || mn > 59) return null;
+    return String(h).padStart(2, "0") + ":" + String(mn).padStart(2, "0");
+  };
+  const ds = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || "").trim()) ? String(p.date).trim() : todayStr();
+  let prev = {};
+  try { prev = JSON.parse(localStorage.getItem("sleep:" + ds) || "{}") || {}; } catch {}
+  const bed = normTime(p.bed) || prev.bed || "23:30";
+  const wake = normTime(p.wake) || prev.wake || "06:45";
+  const sol = p.sol !== undefined && p.sol !== "" ? Math.max(0, Number(p.sol) || 0) : (Number(prev.sol) || 0);
+  const waso = p.waso !== undefined && p.waso !== "" ? Math.max(0, Number(p.waso) || 0) : (Number(prev.waso) || 0);
+  const naw = p.naw !== undefined && p.naw !== "" ? Math.max(0, Number(p.naw) || 0) : prev.naw;
+  const nap = p.nap !== undefined && p.nap !== "" ? Math.max(0, Number(p.nap) || 0) : prev.nap;
+  const tib = calcTIB(bed, wake);
+  const mins = calcTST(bed, wake, sol, waso);
+  const se = Math.min(100, Math.round((mins / tib) * 100));
+  const mid = calcMidMins(bed, wake);
+  const tag = "[Apple Health]";
+  const baseMemo = (prev.memo || "").trim();
+  const extraMemo = String(p.memo || "").trim();
+  const memo = extraMemo ? (baseMemo ? baseMemo + " " + extraMemo : extraMemo) : (baseMemo.includes(tag) ? baseMemo : (baseMemo ? baseMemo + " " + tag : tag));
+  localStorage.setItem("sleep:" + ds, JSON.stringify({
+    ...prev, bed, wake, tib, sol, waso, naw, nap, mins, se, mid,
+    cond: prev.cond || 4,
+    routines: Array.isArray(prev.routines) ? prev.routines : [],
+    memo
+  }));
+  dateInp.value = ds;
+  loadDate(ds);
+  renderHistory();
+  const msg = lang === "ja"
+    ? "ヘルスケアの睡眠記録を取り込みました · " + bed + " → " + wake
+    : lang === "en"
+      ? "Imported from Apple Health · " + bed + " → " + wake
+      : "건강 앱 수면 기록 연동 완료 · " + bed + " → " + wake;
+  showHealthToast(msg);
+  return true;
+};
+
+// Also allow query-string import when opened via web/URL
+try {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("bed") || qs.get("wake")) {
+    window.__importHealthSleep({
+      date: qs.get("date") || undefined,
+      bed: qs.get("bed") || undefined,
+      wake: qs.get("wake") || undefined,
+      sol: qs.get("sol") || undefined,
+      waso: qs.get("waso") || undefined,
+      naw: qs.get("naw") || undefined,
+      nap: qs.get("nap") || undefined,
+      memo: qs.get("memo") || undefined
+    });
+  }
+} catch {}
+
+loadDate(dateInp.value);
+applyLang();
+</script>
+<style id="apple-glass-tabs">
+  .tabs {
+    position: relative !important;
+    display: flex !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    padding: 5px !important;
+    gap: 4px !important;
+    margin-bottom: 6px !important;
+  }
+  .tabs::-webkit-scrollbar { display: none !important; }
+  .tab-btn {
+    position: relative !important;
+    z-index: 2 !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 8px 13px !important;
+    font-size: 13px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .tab-btn.active {
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #FFFFFF !important;
+  }
+  .glass-pill-indicator {
+    position: absolute;
+    left: 0;
+    top: 5px;
+    bottom: 5px;
+    z-index: 1;
+    border-radius: 999px;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.14));
+    border: 0.5px solid rgba(255, 255, 255, 0.34);
+    box-shadow: inset 0 0.75px 0 rgba(255, 255, 255, 0.42), 0 4px 14px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(18px) saturate(200%);
+    -webkit-backdrop-filter: blur(18px) saturate(200%);
+    will-change: transform, width;
+    transition: transform 0.42s cubic-bezier(0.28, 1.12, 0.36, 1), width 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .tab-scroll-rail {
+    position: relative;
+    height: 4px;
+    margin: 0 18px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.10);
+    overflow: hidden;
+  }
+  .tab-scroll-thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(125, 122, 255, 0.90), rgba(99, 230, 226, 0.90));
+    box-shadow: 0 0 8px rgba(125, 122, 255, 0.45);
+    will-change: transform, width;
+    transition: transform 0.12s linear, width 0.18s ease;
+  }
+</style>
+<script id="apple-glass-tabs-js">
+(function(){
+  function initGlassTabs() {
+    var nav = document.querySelector(".tabs");
+    if (!nav || nav.dataset.glassReady) return;
+    nav.dataset.glassReady = "1";
+
+    var pill = document.createElement("div");
+    pill.className = "glass-pill-indicator";
+    nav.insertBefore(pill, nav.firstChild);
+
+    var rail = document.createElement("div");
+    rail.className = "tab-scroll-rail";
+    var thumb = document.createElement("div");
+    thumb.className = "tab-scroll-thumb";
+    rail.appendChild(thumb);
+    nav.parentNode.insertBefore(rail, nav.nextSibling);
+
+    function movePill(animate) {
+      var active = nav.querySelector(".tab-btn.active");
+      if (!active) return;
+      if (!animate) pill.style.transition = "none";
+      pill.style.width = active.offsetWidth + "px";
+      pill.style.transform = "translate3d(" + active.offsetLeft + "px, 0, 0)";
+      if (!animate) { pill.offsetHeight; pill.style.transition = ""; }
+    }
+
+    function updateRail() {
+      var cw = nav.clientWidth, sw = nav.scrollWidth;
+      if (sw <= cw + 2) {
+        rail.style.display = "none";
+        return;
+      }
+      rail.style.display = "block";
+      var ratio = cw / sw;
+      var rw = rail.clientWidth;
+      var tw = Math.max(36, rw * ratio);
+      var maxScroll = sw - cw;
+      var tx = (nav.scrollLeft / maxScroll) * (rw - tw);
+      thumb.style.width = tw + "px";
+      thumb.style.transform = "translate3d(" + tx + "px, 0, 0)";
+    }
+
+    nav.addEventListener("click", function(e) {
+      var b = e.target.closest(".tab-btn");
+      if (!b) return;
+      requestAnimationFrame(function() {
+        movePill(true);
+        var targetLeft = b.offsetLeft - (nav.clientWidth / 2) + (b.offsetWidth / 2);
+        nav.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+      });
+    });
+
+    nav.addEventListener("scroll", updateRail, { passive: true });
+    window.addEventListener("resize", function() { movePill(false); updateRail(); });
+
+    var mo = new MutationObserver(function() { requestAnimationFrame(function() { movePill(true); updateRail(); }); });
+    mo.observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"], characterData: true });
+
+    requestAnimationFrame(function() { movePill(false); updateRail(); });
+    setTimeout(function() { movePill(false); updateRail(); }, 250);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initGlassTabs);
+  else initGlassTabs();
+})();
+</script>
+<style id="apple-luxury-theme">
+  /* Flagship nocturnal glass + razor-sharp Apple legibility */
+  html, body {
+    color: #F5F6FC !important;
+    line-height: 1.56 !important;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hero h1 {
+    background: linear-gradient(135deg, #FFFFFF 0%, #ECEBFF 60%, #B8DCFF 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 700 !important;
+    letter-spacing: -0.03em !important;
+  }
+  .hero-kicker {
+    color: #B9B6FF !important;
+    -webkit-text-fill-color: #B9B6FF !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+  }
+  .hero-sub {
+    color: rgba(242, 243, 255, 0.90) !important;
+  }
+  .card, section.card, .exp-card {
+    position: relative;
+    background: linear-gradient(
+      152deg,
+      rgba(24, 27, 44, 0.82) 0%,
+      rgba(16, 18, 30, 0.80) 58%,
+      rgba(22, 22, 42, 0.84) 100%
+    ) !important;
+    border: 0.6px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow:
+      0 18px 42px rgba(0, 0, 0, 0.44),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  }
+  .card::before, section.card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(125deg, rgba(255, 255, 255, 0.07) 0%, transparent 28%);
+  }
+  .card h2, .card h3, .card-title, .sec-title {
+    color: #FFFFFF !important;
+    background: none !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+  }
+  .kicker, .label-accent, .eyebrow {
+    color: #A9A6FF !important;
+    background: none !important;
+    -webkit-text-fill-color: #A9A6FF !important;
+    font-weight: 600 !important;
+  }
+  .kpi-val, .score-num, .dur-num, .metric-val {
+    color: #FFFFFF !important;
+    background: none !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .card p, .card li, .card label, .card span, .card div {
+    text-shadow: none;
+  }
+  .muted, .hint, small, .sub {
+    color: rgba(218, 222, 240, 0.86) !important;
+  }
+  #saveBtn, .btn-primary, button.primary {
+    background: linear-gradient(135deg, #6E6BFF 0%, #4E6BFF 52%, #2FB9D8 100%) !important;
+    border: 0.6px solid rgba(255, 255, 255, 0.34) !important;
+    box-shadow:
+      0 10px 26px rgba(84, 102, 255, 0.40),
+      inset 0 1px 0 rgba(255, 255, 255, 0.40) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    border-radius: 16px !important;
+  }
+  .cond-btn, .chip, .kss-btn, .q-btn, input, select, textarea {
+    color: #F4F5FC !important;
+    background: rgba(255, 255, 255, 0.10) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.20) !important;
+  }
+  .cond-btn.active, .kss-btn.active {
+    background: linear-gradient(145deg, #8A86FF 0%, #5B59E6 60%, #4378EA 100%) !important;
+    box-shadow:
+      0 8px 20px rgba(91, 89, 230, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+    color: #FFFFFF !important;
+  }
+  .chip.active, .q-btn.active {
+    background: linear-gradient(135deg, #88F0EA 0%, #4EC8DE 58%, #6AA9FF 100%) !important;
+    box-shadow:
+      0 8px 20px rgba(78, 200, 222, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
+    color: #06151B !important;
+    font-weight: 700 !important;
+  }
+</style>
+<script id="activity-forecast-js">
+(function(){
+  function injectActivityView() {
+    if (document.getElementById("view-activity")) return;
+    var anchor = document.getElementById("view-exp") || document.querySelector(".tab-view:last-of-type");
+    if (!anchor) return;
+
+    var sec = document.createElement("div");
+    sec.className = "tab-view";
+    sec.id = "view-activity";
+    sec.innerHTML = [
+      '<div class="card" style="padding:18px;margin-bottom:14px;">',
+      '  <div class="kicker" style="font-size:11px;margin-bottom:4px;">TONIGHT FORECAST · VOLUME × INTENSITY × TIMING × RECOVERY</div>',
+      '  <h2 style="margin:0 0 6px;font-size:19px;">오늘의 활동 → 오늘 밤 수면 전망</h2>',
+      '  <p class="muted" id="actStageNote" style="font-size:12.5px;margin:0 0 12px;">데이터를 쌓는 중이에요. 충분한 기록이 모이면 개인 기준선(ΔPA)과 탐색적 패턴을 보여 드려요.</p>',
+      '  <div id="actOpinionBox" style="padding:13px 14px;border-radius:16px;background:rgba(110,107,255,0.12);border:0.5px solid rgba(125,122,255,0.28);font-size:13.5px;line-height:1.58;"></div>',
+      '</div>',
+
+      '<div class="card" style="padding:18px;margin-bottom:14px;">',
+      '  <h3 style="margin:0 0 10px;font-size:16px;">오늘 활동량 &amp; 회복 입력</h3>',
+      '  <p class="muted" style="font-size:12px;margin:0 0 12px;">단축어(whywesleep://import)로 자동 연동되거나, 직접 수정 후 저장할 수 있어요.</p>',
+      '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">',
+      '    <label style="font-size:12px;">걸음 수 (steps)<input id="actSteps" type="number" min="0" placeholder="예: 8500" style="width:100%;margin-top:4px;padding:10px;border-radius:12px;font-size:14px;"></label>',
+      '    <label style="font-size:12px;">활동 에너지 (kcal)<input id="actKcal" type="number" min="0" placeholder="예: 420" style="width:100%;margin-top:4px;padding:10px;border-radius:12px;font-size:14px;"></label>',
+      '    <label style="font-size:12px;">중강도 이상 운동 (분)<input id="actMvpa" type="number" min="0" placeholder="예: 35" style="width:100%;margin-top:4px;padding:10px;border-radius:12px;font-size:14px;"></label>',
+      '    <label style="font-size:12px;">운동 종료 시각<input id="actExEnd" type="time" style="width:100%;margin-top:4px;padding:10px;border-radius:12px;font-size:14px;"></label>',
+      '    <label style="font-size:12px;">야간 HRV (SDNN, ms)<input id="actHrv" type="number" min="0" placeholder="예: 52" style="width:100%;margin-top:4px;padding:10px;border-radius:12px;font-size:14px;"></label>',
+      '    <label style="font-size:12px;">야간 안정시 심박 (bpm)<input id="actRhr" type="number" min="0" placeholder="예: 56" style="width:100%;margin-top:4px;padding:10px;border-radius:12px;font-size:14px;"></label>',
+      '  </div>',
+      '  <button type="button" id="actSaveBtn" class="btn-primary" style="width:100%;margin-top:14px;padding:13px;font-size:14.5px;cursor:pointer;">오늘 활동 · 회복 저장하고 의견 보기</button>',
+      '  <div id="actInlineStatus" style="margin-top:10px;font-size:12.5px;color:#7CE7EC;min-height:18px;text-align:center;"></div>',
+      '</div>',
+
+      '<div class="card" style="padding:18px;margin-bottom:14px;">',
+      '  <h3 style="margin:0 0 8px;font-size:16px;">개인별 활동량 구간 · 양방향 요약</h3>',
+      '  <p class="muted" style="font-size:12px;margin:0 0 10px;">실제 저장된 기록만 집계해요 (가상 데이터 없음). 관찰 결과는 인과관계가 아니며, 역 U자형 패턴도 가설로 검증합니다.</p>',
+      '  <div id="actBucketTable" style="font-size:12.5px;"></div>',
+      '  <div id="actBiDir" style="margin-top:12px;font-size:12.5px;line-height:1.58;"></div>',
+      '</div>'
+    ].join("");
+    anchor.parentNode.insertBefore(sec, anchor.nextSibling);
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function curDate() {
+      var inp = document.getElementById("dateInp") || document.querySelector('input[type="date"]');
+      if (inp && /^\d{4}-\d{2}-\d{2}$/.test(inp.value)) return inp.value;
+      var d = new Date();
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
+    function toMin(s) {
+      var m = String(s || "").match(/^(\d{1,2}):(\d{2})$/);
+      return m ? (Number(m[1]) * 60 + Number(m[2])) : null;
+    }
+    function allSleepRows() {
+      var rows = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || !k.startsWith("sleep:")) continue;
+        var ds = k.slice(6);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) continue;
+        try {
+          var o = JSON.parse(localStorage.getItem(k) || "{}") || {};
+          rows.push({ date: ds, o: o });
+        } catch (e) {}
+      }
+      rows.sort(function(a, b) { return a.date.localeCompare(b.date); });
+      return rows;
+    }
+    function pearson(xs, ys) {
+      var n = xs.length;
+      if (n < 5) return null;
+      var mx = xs.reduce(function(a, b) { return a + b; }, 0) / n;
+      var my = ys.reduce(function(a, b) { return a + b; }, 0) / n;
+      var num = 0, dx = 0, dy = 0;
+      for (var i = 0; i < n; i++) {
+        var ax = xs[i] - mx, ay = ys[i] - my;
+        num += ax * ay; dx += ax * ax; dy += ay * ay;
+      }
+      if (!dx || !dy) return null;
+      return num / Math.sqrt(dx * dy);
+    }
+
+    function gapToBedHours(exEnd, usualBed) {
+      var em = toMin(exEnd), bm = toMin(usualBed || "23:30");
+      if (em === null || bm === null) return null;
+      var diff = bm - em;
+      if (diff < -360) diff += 1440;
+      return diff / 60;
+    }
+
+    function loadActInputs() {
+      var ds = curDate();
+      var o = {};
+      try { o = JSON.parse(localStorage.getItem("sleep:" + ds) || "{}") || {}; } catch (e) {}
+      document.getElementById("actSteps").value = o.steps ?? "";
+      document.getElementById("actKcal").value = o.kcal ?? "";
+      document.getElementById("actMvpa").value = o.mvpa ?? "";
+      document.getElementById("actExEnd").value = o.exEnd || "";
+      document.getElementById("actHrv").value = o.hrv ?? "";
+      document.getElementById("actRhr").value = o.rhr ?? "";
+      renderActivityAnalysis();
+    }
+
+    function renderActivityAnalysis() {
+      var ds = curDate();
+      var rows = allSleepRows();
+      var withSteps = rows.filter(function(r) { return Number(r.o.steps) > 0; });
+      var nAll = rows.length;
+      var nAct = withSteps.length;
+
+      var stage =
+        nAct >= 90 ? "개인화 예측 검증 단계 (90일+)" :
+        nAct >= 60 ? "활동 시간대별 탐색 단계 (60일+)" :
+        nAct >= 30 ? "탐색적 개인 상관 단계 (30일+)" :
+        nAct >= 14 ? "개인 기준선(ΔPA) 확보 단계 (14일+)" :
+        "기록 누적 단계 (" + nAct + "/14일)";
+      document.getElementById("actStageNote").textContent =
+        "현재 단계: " + stage + " · 전체 수면 기록 " + nAll + "일 / 활동량 기록 " + nAct + "일";
+
+      var cur = {};
+      try { cur = JSON.parse(localStorage.getItem("sleep:" + ds) || "{}") || {}; } catch (e) {}
+      var avgSteps = withSteps.length ? Math.round(withSteps.reduce(function(a, r) { return a + Number(r.o.steps); }, 0) / withSteps.length) : null;
+      var avgKcal = rows.filter(function(r){ return Number(r.o.kcal) > 0; });
+      var meanKcal = avgKcal.length ? Math.round(avgKcal.reduce(function(a, r){ return a + Number(r.o.kcal); }, 0) / avgKcal.length) : null;
+
+      var bedSamples = rows.map(function(r){ return toMin(r.o.bed); }).filter(function(v){ return v !== null; });
+      var usualBed = "23:30";
+      if (bedSamples.length >= 3) {
+        var normBeds = bedSamples.map(function(m){ return m < 720 ? m + 1440 : m; });
+        var meanBed = Math.round(normBeds.reduce(function(a, b){ return a + b; }, 0) / normBeds.length) % 1440;
+        usualBed = pad(Math.floor(meanBed / 60)) + ":" + pad(meanBed % 60);
+      }
+
+      var lines = [];
+      var sVal = Number(cur.steps || 0);
+      var kVal = Number(cur.kcal || 0);
+      var mVal = Number(cur.mvpa || 0);
+      if (sVal > 0) {
+        if (avgSteps && nAct >= 3) {
+          var delta = sVal - avgSteps;
+          var sign = delta >= 0 ? "+" : "";
+          lines.push("• <b>활동량(Volume)</b>: " + sVal.toLocaleString() + "보 (개인 평균 " + avgSteps.toLocaleString() + "보 대비 <b>" + sign + delta.toLocaleString() + "보</b>)");
+          if (delta < -2000) {
+            lines.push("  → 평소보다 활동이 적어요. 수면압 보완을 위해 <b>취침 4시간 전 이전</b>에 20분 정도 가벼운 산책을 고려해 보세요.");
+          } else if (delta > 3500) {
+            lines.push("  → 평소보다 꽤 많이 움직인 날이에요. 활동량이 많다고 수면시간이 늘진 않으니, 오늘은 <b>과각성 완화·충분한 수면 확보</b>에 집중해 보세요.");
+          } else {
+            lines.push("  → 평소 기준선 근처의 안정적인 활동량이에요.");
+          }
+        } else {
+          lines.push("• <b>활동량(Volume)</b>: 오늘 " + sVal.toLocaleString() + "보 기록됨 (평균 ΔPA 비교는 3일 이상부터 표시됩니다).");
+        }
+      } else {
+        lines.push("• <b>활동량(Volume)</b>: 오늘 걸음 수가 아직 없어요. 아래에 입력하거나 단축어로 연동해 주세요.");
+      }
+
+      if (kVal > 0) {
+        var kNote = (meanKcal && avgKcal.length >= 3)
+          ? " (평균 " + meanKcal.toLocaleString() + " kcal 대비 " + (kVal >= meanKcal ? "+" : "") + (kVal - meanKcal) + " kcal)"
+          : "";
+        lines.push("• <b>에너지 소비(Energy)</b>: 활동 에너지 " + kVal.toLocaleString() + " kcal" + kNote);
+      }
+
+      if (cur.exEnd) {
+        var gap = gapToBedHours(cur.exEnd, usualBed);
+        if (gap !== null) {
+          var gTxt = gap.toFixed(1) + "시간";
+          if (gap < 2) {
+            lines.push("• <b>운동 타이밍(Timing)</b>: 종료 " + cur.exEnd + " · 평소 취침(" + usualBed + ")까지 약 <b>" + gTxt + "</b> 남았어요. 늦은 고강도 운동은 입면 지연·야간 심박 상승과 관련될 수 있어(관찰연구 기반, 개인차 있음) 샤워·호흡으로 체온·자율신경 회복 시간을 확보해 보세요.");
+          } else if (gap < 4) {
+            lines.push("• <b>운동 타이밍(Timing)</b>: 종료 " + cur.exEnd + " · 취침 전 약 <b>" + gTxt + "</b> 구간이에요. 고강도(높은 %HRR)였다면 쿨다운을 충분히 가져가 보세요.");
+          } else {
+            lines.push("• <b>운동 타이밍(Timing)</b>: 종료 " + cur.exEnd + " · 취침 전 <b>4시간 이상(" + gTxt + ")</b> 여유가 있어 운동 부하로 인한 수면 방해 가능성이 낮아 보여요.");
+          }
+        }
+      } else if (mVal > 0) {
+        lines.push("• <b>강도·타이밍</b>: 중강도 이상 " + mVal + "분 기록됨. <b>운동 종료 시각</b>을 넣으면 취침 전 회복 시간(4시간 기준)을 같이 분석해 드려요.");
+      }
+
+      if (Number(cur.hrv) > 0 || Number(cur.rhr) > 0) {
+        lines.push("• <b>야간 회복(Recovery)</b>: HRV " + (cur.hrv ? cur.hrv + " ms" : "-") + " / RHR " + (cur.rhr ? cur.rhr + " bpm" : "-"));
+      }
+      document.getElementById("actOpinionBox").innerHTML = lines.join("<br>");
+
+      // Volume buckets (real data only)
+      var buckets = [
+        { label: "0–4,999보", min: 0, max: 4999, items: [] },
+        { label: "5,000–7,999보", min: 5000, max: 7999, items: [] },
+        { label: "8,000–10,999보", min: 8000, max: 10999, items: [] },
+        { label: "11,000보 이상", min: 11000, max: 999999, items: [] }
+      ];
+      withSteps.forEach(function(r) {
+        var st = Number(r.o.steps);
+        for (var i = 0; i < buckets.length; i++) {
+          if (st >= buckets[i].min && st <= buckets[i].max) { buckets[i].items.push(r.o); break; }
+        }
+      });
+      var html = '<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;">' +
+        '<tr style="border-bottom:0.5px solid rgba(140,145,180,0.28);text-align:left;">' +
+        '<th style="padding:6px 4px;">걸음 수 구간</th><th style="padding:6px 4px;text-align:right;">일수</th>' +
+        '<th style="padding:6px 4px;text-align:right;">수면효율</th><th style="padding:6px 4px;text-align:right;">WASO</th><th style="padding:6px 4px;text-align:right;">컨디션</th></tr>';
+      buckets.forEach(function(b) {
+        var n = b.items.length;
+        var se = n ? Math.round(b.items.reduce(function(a, x){ return a + (Number(x.se) || 0); }, 0) / n) + "%" : "-";
+        var wa = n ? Math.round(b.items.reduce(function(a, x){ return a + (Number(x.waso) || 0); }, 0) / n) + "분" : "-";
+        var co = n ? (b.items.reduce(function(a, x){ return a + (Number(x.cond) || 0); }, 0) / n).toFixed(1) : "-";
+        html += '<tr style="border-bottom:0.5px solid rgba(140,145,180,0.14);">' +
+          '<td style="padding:6px 4px;">' + b.label + '</td>' +
+          '<td style="padding:6px 4px;text-align:right;">' + n + '일</td>' +
+          '<td style="padding:6px 4px;text-align:right;">' + se + '</td>' +
+          '<td style="padding:6px 4px;text-align:right;">' + wa + '</td>' +
+          '<td style="padding:6px 4px;text-align:right;">' + co + '</td></tr>';
+      });
+      html += '</table>';
+      document.getElementById("actBucketTable").innerHTML = html;
+
+      // Bidirectional preview (Activity -> Sleep, Sleep -> Next-day Activity)
+      var aXs = [], aYs = [], sXs = [], sYs = [];
+      for (var i = 0; i < rows.length; i++) {
+        var curO = rows[i].o;
+        if (Number(curO.steps) > 0 && Number(curO.se) > 0) { aXs.push(Number(curO.steps)); aYs.push(Number(curO.se)); }
+        if (i > 0 && Number(rows[i - 1].o.mins) > 0 && Number(curO.steps) > 0) {
+          sXs.push(Number(rows[i - 1].o.mins)); sYs.push(Number(curO.steps));
+        }
+      }
+      var rAS = pearson(aXs, aYs);
+      var rSA = pearson(sXs, sYs);
+      var bi = [];
+      bi.push("• <b>Activity → Sleep</b> (걸음 수 ↔ 당일 수면효율): " + (rAS !== null ? "탐색적 r = " + rAS.toFixed(2) + " (n=" + aXs.length + ")" : "데이터 " + aXs.length + "/5일 (5일 이상부터 표시)"));
+      bi.push("• <b>Sleep → Activity</b> (전날 수면시간 ↔ 당일 걸음 수): " + (rSA !== null ? "탐색적 r = " + rSA.toFixed(2) + " (n=" + sXs.length + ")" : "데이터 " + sXs.length + "/5일 (5일 이상부터 표시)"));
+      document.getElementById("actBiDir").innerHTML = bi.join("<br>");
+    }
+
+    document.getElementById("actSaveBtn").addEventListener("click", function() {
+      var ds = curDate();
+      var prev = {};
+      try { prev = JSON.parse(localStorage.getItem("sleep:" + ds) || "{}") || {}; } catch (e) {}
+      var st = document.getElementById("actSteps").value;
+      var kc = document.getElementById("actKcal").value;
+      var mv = document.getElementById("actMvpa").value;
+      var ex = document.getElementById("actExEnd").value;
+      var hv = document.getElementById("actHrv").value;
+      var rh = document.getElementById("actRhr").value;
+      var obj = Object.assign({}, prev, {
+        steps: st === "" ? undefined : Number(st),
+        kcal: kc === "" ? undefined : Number(kc),
+        mvpa: mv === "" ? undefined : Number(mv),
+        exEnd: ex || undefined,
+        hrv: hv === "" ? undefined : Number(hv),
+        rhr: rh === "" ? undefined : Number(rh)
+      });
+      localStorage.setItem("sleep:" + ds, JSON.stringify(obj));
+      var btn = document.getElementById("actSaveBtn");
+      var stEl = document.getElementById("actInlineStatus");
+      var summary = [];
+      if (st !== "") summary.push("걸음 " + Number(st).toLocaleString() + "보");
+      if (kc !== "") summary.push("활동 " + Number(kc).toLocaleString() + "kcal");
+      if (mv !== "") summary.push("운동 " + mv + "분");
+      btn.textContent = "저장 완료! 의견 갱신됨";
+      if (stEl) stEl.textContent = (summary.length ? summary.join(" · ") + " 저장됨 — " : "저장됨 — ") + "위 전망 카드로 이동합니다";
+      setTimeout(function() { btn.textContent = "오늘 활동 · 회복 저장하고 의견 보기"; }, 1800);
+      renderActivityAnalysis();
+      var box = document.getElementById("actOpinionBox");
+      if (box) {
+        box.scrollIntoView({ behavior: "smooth", block: "center" });
+        box.style.transition = "box-shadow 0.25s ease";
+        box.style.boxShadow = "0 0 0 2px rgba(99,230,226,0.75), 0 0 24px rgba(125,122,255,0.45)";
+        setTimeout(function() { box.style.boxShadow = ""; }, 1200);
+      }
+    });
+
+    var tabAct = document.getElementById("tabActivity");
+    if (tabAct) tabAct.addEventListener("click", loadActInputs);
+    var dInp = document.getElementById("dateInp") || document.querySelector('input[type="date"]');
+    if (dInp) dInp.addEventListener("change", loadActInputs);
+    loadActInputs();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", injectActivityView);
+  else injectActivityView();
+})();
+</script>
+<script id="act-i18n-js">
+(function() {
+  var EXACT = [
+    ["오늘의 활동 → 오늘 밤 수면 전망", "Today's Activity → Tonight's Sleep Outlook", "今日の活動 → 今夜の睡眠見通し"],
+    ["오늘 활동량 & 회복 입력", "Today's Activity & Recovery", "今日の活動量・回復入力"],
+    ["단축어(whywesleep://import)로 자동 연동되거나 직접 수정 후 저장할 수 있어요.", "Auto-synced via Shortcut (whywesleep://import), or edit and save manually.", "ショートカット（whywesleep://import）で自動連携、または直接編集して保存できます。"],
+    ["걸음 수 (steps)", "Steps", "歩数 (steps)"],
+    ["활동 에너지 (kcal)", "Active Energy (kcal)", "アクティブエネルギー (kcal)"],
+    ["중강도 이상 운동 (분)", "Moderate–Vigorous Exercise (min)", "中〜高強度運動 (分)"],
+    ["운동 종료 시각", "Exercise End Time", "運動終了時刻"],
+    ["야간 HRV (SDNN, ms)", "Overnight HRV (SDNN, ms)", "夜間 HRV (SDNN, ms)"],
+    ["야간 안정시 심박 (bpm)", "Resting Heart Rate (bpm)", "夜間安静時心拍 (bpm)"],
+    ["개인별 활동량 구간 · 양방향 요약", "Activity Buckets · Bidirectional Summary", "個人別活動量区分・双方向サマリー"],
+    ["실제 저장된 기록만 집계해요(가상 데이터 없음). 관찰 결과는 인과관계가 아닙니다.", "Aggregates real saved logs only (no mock data). Observations are not causal.", "実際に保存された記録のみを集計します（仮想データなし）。観察結果は因果関係ではありません。"],
+    ["구간", "Bucket", "区分"],
+    ["일수", "Days", "日数"],
+    ["수면효율", "Efficiency", "睡眠効率"],
+    ["컨디션", "Condition", "体調"],
+    ["저활동", "Low", "低活動"],
+    ["중활동", "Moderate", "中活動"],
+    ["고활동", "High", "高活動"]
+  ];
+  var PH = [
+    ["예: 35", "e.g. 35", "例: 35"],
+    ["예: 52", "e.g. 52", "例: 52"],
+    ["예: 56", "e.g. 56", "例: 56"]
+  ];
+  var T = {
+    ko: {
+      tab: "활동 · 예측",
+      miniKicker: "오늘 활동 · 수면 전망",
+      more: "자세히 →",
+      steps: function(n) { return "걸음 " + n.toLocaleString() + "보"; },
+      kcal: function(n) { return "활동 " + n.toLocaleString() + "kcal"; },
+      noData: "아직 오늘 활동 데이터 없음",
+      tipNone: "활동 · 예측 탭에서 걸음·활동량을 기록하면 오늘 밤 수면 전망을 바로 보여드려요.",
+      tipHigh: "활동량이 충분해요 — 취침 2시간 전엔 고강도 운동만 피하면 숙면에 유리합니다.",
+      tipMid: "무난한 활동량이에요 — 저녁엔 가벼운 스트레칭·산책 정도로 리듬을 이어가 보세요.",
+      tipLow: "평소보다 움직임이 적은 날 — 짧은 낮·초저녁 산책이 입면 압력 형성에 도움 됩니다.",
+      stageLow: function(n) { return "일반 근거 기준 · 개인 데이터 " + n + "일 수집 중"; },
+      stageOk: function(n) { return "개인 데이터 " + n + "일 누적"; },
+      stageBar: function(d, s, a) { return "현재 단계: 기록 누적(" + d + "/14일) · 수면 " + s + "일 / 활동량 " + a + "일"; },
+      saveBtn: "오늘 활동 · 회복 저장하고 의견 보기",
+      k0: "HYPNOMOVE · 활동 · 회복 · 수면 예측",
+      opinionEmpty: "<b>아직 오늘 활동 데이터가 없어요.</b><br>Apple 건강 단축어(저녁 자동화) 또는 아래 칸에 걸음 수·활동량을 입력해 저장하면, 근거 기반 오늘 밤 수면 전망을 바로 보여드려요.",
+      opinionTitle: function(st, kc, mv) {
+        var p = [];
+        if (st != null) p.push("걸음 <b>" + st.toLocaleString() + "보</b>");
+        if (kc != null) p.push("활동 <b>" + kc.toLocaleString() + "kcal</b>");
+        if (mv != null) p.push("운동 <b>" + mv + "분</b>");
+        return "<b>오늘 활동 요약:</b> " + p.join(" · ");
+      },
+      deltaPos: function(d) { return "평소보다 <b>+" + Math.round(d).toLocaleString() + "보</b> 더 움직인 날이에요 (개인 기준선 대비)."; },
+      deltaNeg: function(d) { return "평소보다 <b>" + Math.round(d).toLocaleString() + "보</b> 덜 움직인 날이에요 (개인 기준선 대비)."; },
+      volHigh: "<b>총량(Volume):</b> 충분합니다. 수면 압력 형성에 유리해요.",
+      volMid: "<b>총량(Volume):</b> 무난한 수준입니다. 저녁에 가벼운 스트레칭을 곁들이면 좋아요.",
+      volLow: "<b>총량(Volume):</b> 다소 적은 편입니다. 짧은 낮·초저녁 산책을 권합니다.",
+      timLate: "<b>운동 타이밍:</b> 취침 2시간 이내 고강도 운동은 입면을 늦출 수 있어요.",
+      timMid: "<b>운동 타이밍:</b> 취침 2~4시간 전입니다. 가벼운 스트레칭·미온수 샤워가 좋아요.",
+      timOk: "<b>운동 타이밍:</b> 취침까지 여유가 충분합니다. 회복에 좋은 시간대예요.",
+      stageLine: function(n) {
+        return n < 14
+          ? "<span style='opacity:0.75'>단계 안내: 일반 근거 기준 (" + n + "일 누적 · 14일부터 개인화 ΔPA 분석 시작)</span>"
+          : "<span style='opacity:0.75'>단계 안내: 개인 데이터 " + n + "일 누적 완료</span>";
+      }
+    },
+    en: {
+      tab: "Activity · Forecast",
+      miniKicker: "Today's Activity · Sleep Outlook",
+      more: "Details →",
+      steps: function(n) { return n.toLocaleString() + " steps"; },
+      kcal: function(n) { return n.toLocaleString() + " kcal active"; },
+      noData: "No activity data yet today",
+      tipNone: "Log steps or active energy in Activity · Forecast to see tonight's sleep outlook.",
+      tipHigh: "Solid activity today — avoid vigorous exercise within 2 hours of bedtime for deeper sleep.",
+      tipMid: "Balanced activity level — light evening stretching or a short walk helps keep your rhythm.",
+      tipLow: "Lighter movement than usual — a brief daytime or early-evening walk builds sleep pressure.",
+      stageLow: function(n) { return "General evidence · Collecting personal data (" + n + "d)"; },
+      stageOk: function(n) { return n + " days of personal data logged"; },
+      stageBar: function(d, s, a) { return "Stage: Building baseline (" + d + "/14d) · Sleep " + s + "d / Activity " + a + "d"; },
+      saveBtn: "Save Activity · Recovery & View Insight",
+      k0: "HYPNOMOVE · ACTIVITY · RECOVERY · FORECAST",
+      opinionEmpty: "<b>No activity data logged today yet.</b><br>Run your evening Apple Health Shortcut or enter steps / active energy below and save to see tonight's sleep outlook.",
+      opinionTitle: function(st, kc, mv) {
+        var p = [];
+        if (st != null) p.push("<b>" + st.toLocaleString() + "</b> steps");
+        if (kc != null) p.push("<b>" + kc.toLocaleString() + "</b> kcal");
+        if (mv != null) p.push("<b>" + mv + "</b> min exercise");
+        return "<b>Today's Activity:</b> " + p.join(" · ");
+      },
+      deltaPos: function(d) { return "You moved <b>+" + Math.round(d).toLocaleString() + " steps</b> more than your usual baseline."; },
+      deltaNeg: function(d) { return "You moved <b>" + Math.round(d).toLocaleString() + " steps</b> less than your usual baseline."; },
+      volHigh: "<b>Volume:</b> Solid day — helpful for building homeostatic sleep pressure.",
+      volMid: "<b>Volume:</b> Moderate — light evening stretching helps keep your rhythm.",
+      volLow: "<b>Volume:</b> On the lighter side — a short daytime or early-evening walk can help.",
+      timLate: "<b>Timing:</b> Vigorous exercise within 2 hours of bedtime may delay sleep onset.",
+      timMid: "<b>Timing:</b> 2–4 hours before bed — wind down with light stretching or a warm shower.",
+      timOk: "<b>Timing:</b> Plenty of buffer before bedtime for smooth recovery.",
+      stageLine: function(n) {
+        return n < 14
+          ? "<span style='opacity:0.75'>Stage: General evidence (" + n + "d logged · personal ΔPA starts at 14d)</span>"
+          : "<span style='opacity:0.75'>Stage: " + n + " days logged</span>";
+      }
+    },
+    ja: {
+      tab: "活動・予測",
+      miniKicker: "今日の活動・睡眠見通し",
+      more: "詳細 →",
+      steps: function(n) { return n.toLocaleString() + "歩"; },
+      kcal: function(n) { return "活動 " + n.toLocaleString() + "kcal"; },
+      noData: "今日の活動データはまだありません",
+      tipNone: "「活動・予測」タブで歩数や活動量を記録すると、今夜の睡眠見通しを表示します。",
+      tipHigh: "十分な活動量です。就寝2時間前の激しい運動だけ避けると深い眠りに有利です。",
+      tipMid: "ちょうど良い活動量です。夜は軽いストレッチや散歩でリズムを整えましょう。",
+      tipLow: "いつもより動きが少ない日です。昼〜夕方の短い散歩が入眠の助けになります。",
+      stageLow: function(n) { return "一般根拠ベース・個人データ " + n + "日収集中"; },
+      stageOk: function(n) { return "個人データ " + n + "日蓄積"; },
+      stageBar: function(d, s, a) { return "現在の段階：記録蓄積中（" + d + "/14日）・睡眠 " + s + "日 / 活動量 " + a + "日"; },
+      saveBtn: "今日の活動・回復を保存して意見を見る",
+      k0: "HYPNOMOVE · 活動・回復・睡眠予測",
+      opinionEmpty: "<b>今日の活動データはまだありません。</b><br>夕方のAppleヘルスケア連携または下の入力欄に歩数・活動量を保存すると、今夜の睡眠見通しを表示します。",
+      opinionTitle: function(st, kc, mv) {
+        var p = [];
+        if (st != null) p.push("歩数 <b>" + st.toLocaleString() + "歩</b>");
+        if (kc != null) p.push("活動 <b>" + kc.toLocaleString() + "kcal</b>");
+        if (mv != null) p.push("運動 <b>" + mv + "分</b>");
+        return "<b>今日の活動まとめ：</b> " + p.join(" · ");
+      },
+      deltaPos: function(d) { return "普段の基準より <b>+" + Math.round(d).toLocaleString() + "歩</b> 多く動けています。"; },
+      deltaNeg: function(d) { return "普段の基準より <b>" + Math.round(d).toLocaleString() + "歩</b> 少なめです。"; },
+      volHigh: "<b>総量（Volume）：</b>十分です。睡眠圧の形成に有利に働きます。",
+      volMid: "<b>総量（Volume）：</b>ちょうど良い水準です。夜は軽いストレッチで整えましょう。",
+      volLow: "<b>総量（Volume）：</b>やや少なめです。昼〜夕方の短い散歩がおすすめです。",
+      timLate: "<b>運動タイミング：</b>就寝2時間以内の高強度運動は入眠を遅らせる可能性があります。",
+      timMid: "<b>運動タイミング：</b>就寝2〜4時間前です。軽いストレッチやぬるめのシャワーがおすすめです。",
+      timOk: "<b>運動タイミング：</b>就寝まで十分な余裕があり、回復に適した時間帯です。",
+      stageLine: function(n) {
+        return n < 14
+          ? "<span style='opacity:0.75'>段階案内：一般根拠ベース（" + n + "日蓄積・14日から個人化ΔPA分析を開始）</span>"
+          : "<span style='opacity:0.75'>段階案内：個人データ " + n + "日蓄積</span>";
+      }
+    }
+  };
+  function getLang() {
+    var l = (localStorage.getItem("sleep:lang") || "ko").toLowerCase();
+    return T[l] ? l : "ko";
+  }
+  function li(lang) { return lang === "en" ? 1 : lang === "ja" ? 2 : 0; }
+  function todayKey() {
+    var d = new Date();
+    return "sleep:" + d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  function allSleepEntries() {
+    var out = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && /^sleep:\d{4}-\d{2}-\d{2}$/.test(k)) {
+        try { out.push({ k: k, o: JSON.parse(localStorage.getItem(k) || "{}") }); } catch(e) {}
+      }
+    }
+    return out;
+  }
+  function numVal(o, k1, k2) {
+    var v = (o[k1] != null && o[k1] !== "") ? o[k1] : o[k2];
+    if (v == null || v === "") return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+  }
+  function translateDOM(root, lang) {
+    var idx = li(lang);
+    var map = {};
+    EXACT.forEach(function(row) {
+      map[row[0]] = row[idx]; map[row[1]] = row[idx]; map[row[2]] = row[idx];
+    });
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement && node.parentElement.id === "actOpinionBox") continue;
+      var trimmed = (node.nodeValue || "").trim();
+      if (trimmed && map[trimmed]) node.nodeValue = node.nodeValue.replace(trimmed, map[trimmed]);
+    }
+    root.querySelectorAll("input[placeholder]").forEach(function(inp) {
+      var ph = (inp.getAttribute("placeholder") || "").trim();
+      PH.forEach(function(row) {
+        if (ph === row[0] || ph === row[1] || ph === row[2]) inp.setAttribute("placeholder", row[idx]);
+      });
+    });
+  }
+  function fixUnits(va, lang) {
+    if (!va) return;
+    var walker = document.createTreeWalker(va, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      var s = node.nodeValue || "";
+      if (lang === "en") {
+        s = s.replace(/([\d,]+)보\+/g, "$1+ steps").replace(/([\d,]+)보/g, "$1 steps")
+             .replace(/(\d+)일/g, "$1d").replace(/(\d+)분/g, "$1m")
+             .replace(/\(걸음 수 ↔ 수면효율\): 데이터 (\d+\/\d+)(d|일)/g, "(Steps ↔ Efficiency): $1 days")
+             .replace(/\(전날 수면시간 ↔ 걸음 수\): 데이터 (\d+\/\d+)(d|일)/g, "(Prev. sleep ↔ Steps): $1 days");
+      } else if (lang === "ja") {
+        s = s.replace(/([\d,]+)보/g, "$1歩").replace(/(\d+)일/g, "$1日").replace(/(\d+)분/g, "$1分")
+             .replace(/\(걸음 수 ↔ 수면효율\): 데이터 (\d+\/\d+)(日|일)/g, "（歩数 ↔ 睡眠効率）: データ $1日")
+             .replace(/\(전날 수면시간 ↔ 걸음 수\): 데이터 (\d+\/\d+)(日|일)/g, "（前日の睡眠時間 ↔ 歩数）: データ $1日");
+      } else {
+        s = s.replace(/([\d,]+)\+ steps/g, "$1보+").replace(/([\d,]+) steps/g, "$1보").replace(/([\d,]+)歩/g, "$1보")
+             .replace(/(\d+)d\b/g, "$1일").replace(/(\d+)日/g, "$1일").replace(/(\d+)m\b/g, "$1분").replace(/(\d+)分/g, "$1분")
+             .replace(/\(Steps ↔ Efficiency\): (\d+\/\d+) days/g, "(걸음 수 ↔ 수면효율): 데이터 $1일")
+             .replace(/（歩数 ↔ 睡眠効率）: データ (\d+\/\d+)日/g, "(걸음 수 ↔ 수면효율): 데이터 $1일")
+             .replace(/\(Prev\. sleep ↔ Steps\): (\d+\/\d+) days/g, "(전날 수면시간 ↔ 걸음 수): 데이터 $1일")
+             .replace(/（前日の睡眠時間 ↔ 歩数）: データ (\d+\/\d+)日/g, "(전날 수면시간 ↔ 걸음 수): 데이터 $1일");
+      }
+      if (s !== node.nodeValue) node.nodeValue = s;
+    }
+  }
+  function initInfoToggles() {
+    document.querySelectorAll("section.panel").forEach(function(panel) {
+      if (panel.dataset.infoReady) return;
+      var notes = Array.prototype.slice.call(panel.querySelectorAll(".muted-note")).filter(function(el) {
+        return (el.textContent || "").trim().length > 0;
+      });
+      if (!notes.length) return;
+      var title = panel.querySelector(".section-title, h2");
+      if (!title) return;
+      panel.dataset.infoReady = "1";
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "info-toggle-btn"; btn.textContent = "i"; btn.setAttribute("aria-label", "Info");
+      title.appendChild(btn);
+      notes.forEach(function(n) { n.classList.add("info-collapsible"); });
+      btn.addEventListener("click", function(e) {
+        e.stopPropagation();
+        var isOpen = btn.classList.toggle("open");
+        notes.forEach(function(n) { n.classList.toggle("open", isOpen); });
+      });
+    });
+  }
+  function applyAll() {
+    var lang = getLang(), t = T[lang];
+    var tb = document.getElementById("tabActivity");
+    if (tb) tb.textContent = t.tab;
+    var sb = document.getElementById("actSaveBtn");
+    if (sb && !sb.dataset.busy) sb.textContent = t.saveBtn;
+    var va = document.getElementById("view-activity");
+    var entries = allSleepEntries();
+    var sleepDays = entries.filter(function(e) { return e.o.bed || e.o.wake; }).length;
+    var actDays = entries.filter(function(e) { return numVal(e.o, "act_steps", "steps") != null || numVal(e.o, "act_kcal", "kcal") != null; }).length;
+    var todayObj = {};
+    try { todayObj = JSON.parse(localStorage.getItem(todayKey()) || "{}"); } catch(e) {}
+    var st = numVal(todayObj, "act_steps", "steps");
+    var kc = numVal(todayObj, "act_kcal", "kcal");
+    var mv = numVal(todayObj, "act_mvpa", "mvpa");
+    var exEnd = todayObj.act_exEnd || todayObj.exEnd || "";
+    if (va) {
+      var ks = va.querySelectorAll(".kicker");
+      if (ks.length > 0) ks[0].textContent = t.k0;
+      va.querySelectorAll("div,p,span").forEach(function(el) {
+        if (el.children.length === 0) {
+          var txt = (el.textContent || "").trim();
+          if (/^(현재 단계:|Stage:|現在の段階：)/.test(txt)) el.textContent = t.stageBar(entries.length, sleepDays, actDays);
+        }
+      });
+      translateDOM(va, lang);
+      fixUnits(va, lang);
+      var ob = document.getElementById("actOpinionBox");
+      if (ob) {
+        if (st == null && kc == null && mv == null) ob.innerHTML = t.opinionEmpty;
+        else {
+          var lines = [t.opinionTitle(st, kc, mv)];
+          var stepHist = entries.map(function(e) { return numVal(e.o, "act_steps", "steps"); }).filter(function(n) { return n != null; });
+          if (st != null && stepHist.length >= 3) {
+            var avg = stepHist.reduce(function(a, b) { return a + b; }, 0) / stepHist.length;
+            var diff = st - avg;
+            if (Math.abs(diff) >= 200) lines.push(diff >= 0 ? t.deltaPos(diff) : t.deltaNeg(diff));
+          }
+          if (st != null) lines.push(st >= 7000 ? t.volHigh : st >= 4000 ? t.volMid : t.volLow);
+          if (exEnd && /^\d{1,2}:\d{2}$/.test(exEnd)) {
+            var eh = Number(exEnd.split(":")[0]) + Number(exEnd.split(":")[1]) / 60;
+            var gap = (23.5 - eh + 24) % 24;
+            lines.push(gap < 2 ? t.timLate : gap < 4 ? t.timMid : t.timOk);
+          }
+          lines.push(t.stageLine(entries.length));
+          ob.innerHTML = lines.join("<br>");
+        }
+      }
+    }
+    var vi = document.getElementById("view-insights");
+    if (vi) {
+      var mini = document.getElementById("actHintMini");
+      if (!mini) {
+        mini = document.createElement("section");
+        mini.className = "panel"; mini.id = "actHintMini"; mini.style.cursor = "pointer"; mini.style.borderLeft = "3px solid #63E6E2";
+        mini.onclick = function() { var b = document.getElementById("tabActivity"); if (b) b.click(); };
+        vi.insertBefore(mini, vi.firstChild);
+      }
+      var line1 = (st != null || kc != null)
+        ? [st != null ? t.steps(st) : "", kc != null ? t.kcal(kc) : ""].filter(Boolean).join(" · ")
+        : t.noData;
+      var tip = st == null ? t.tipNone : st >= 7000 ? t.tipHigh : st >= 4000 ? t.tipMid : t.tipLow;
+      var stage = entries.length < 14 ? t.stageLow(entries.length) : t.stageOk(entries.length);
+      mini.innerHTML =
+        '<div class="kicker" style="display:flex;justify-content:space-between;align-items:center;">' +
+        '<span>' + t.miniKicker + '</span><span style="opacity:0.75;">' + t.more + '</span></div>' +
+        '<div style="font-size:16px;font-weight:700;margin:4px 0 6px;">' + line1 + '</div>' +
+        '<div style="font-size:13.5px;line-height:1.5;opacity:0.9;">' + tip + '</div>' +
+        '<div style="font-size:11.5px;opacity:0.65;margin-top:6px;">' + stage + '</div>';
+    }
+    initInfoToggles();
+  }
+  window.__applyActI18n = applyAll;
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function() { setTimeout(applyAll, 120); });
+  } else {
+    setTimeout(applyAll, 120);
+  }
+  document.addEventListener("click", function() { setTimeout(applyAll, 140); });
+})();
+</script>
+<script id="ja-lang-sync">(function(){function s(){var l=(localStorage.getItem("sleep:lang")||"ko").toLowerCase();if(["ko","en","ja"].indexOf(l)>=0)document.documentElement.lang=l;}s();document.addEventListener("click",function(){setTimeout(s,80);});})();</script>
+
+<footer id="dev-credit-footer" role="contentinfo" aria-label="Developer credit">
+  <div id="devCreditLine" class="dc-line">개발: Insung Park (박인성) · SomnoMetabolism Lab</div>
+  <div class="dc-links">
+    <a href="https://somnolab.netlify.app/" target="_blank" rel="noopener">somnolab.netlify.app</a>
+    <span aria-hidden="true">·</span>
+    <a href="mailto:insung.park@hirosaki-u.ac.jp">insung.park@hirosaki-u.ac.jp</a>
+  </div>
+</footer>
+<style id="dev-credit-css">
+  #dev-credit-footer {
+    width: calc(100% - 32px);
+    max-width: 720px;
+    margin: 26px auto 0;
+    padding: 14px 18px calc(18px + env(safe-area-inset-bottom));
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.65;
+    letter-spacing: -0.01em;
+    color: rgba(235, 235, 245, 0.58);
+    background: rgba(255, 255, 255, 0.055);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    box-shadow: inset 0 0.75px 0 rgba(255, 255, 255, 0.16);
+  }
+  #dev-credit-footer .dc-line { font-weight: 600; }
+  #dev-credit-footer .dc-links {
+    margin-top: 4px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #dev-credit-footer .dc-links span { opacity: 0.45; }
+  #dev-credit-footer a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: rgba(235, 235, 245, 0.32);
+    text-underline-offset: 3px;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+  }
+  #dev-credit-footer a:hover, #dev-credit-footer a:focus-visible {
+    color: rgba(255, 255, 255, 0.94);
+    text-decoration-color: currentColor;
+  }
+  @media (prefers-color-scheme: light) {
+    /* The app canvas is nocturnal (#08090F) in both schemes, so the credit glass keeps
+       light-on-dark ink here; only the glass tint shifts slightly for light-mode devices. */
+    #dev-credit-footer {
+      color: rgba(235, 235, 245, 0.60);
+      background: rgba(255, 255, 255, 0.065);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+  }
+</style>
+<script id="dev-credit-js">
+(function() {
+  var L = {
+    ko: "개발: Insung Park (박인성) · SomnoMetabolism Lab",
+    en: "Developed by Insung Park · SomnoMetabolism Lab",
+    ja: "開発: Insung Park（朴 寅成）· SomnoMetabolism Lab"
+  };
+  function sync() {
+    var el = document.getElementById("devCreditLine");
+    if (!el) return;
+    var lang = (localStorage.getItem("sleep:lang") || "ko").toLowerCase();
+    el.textContent = L[lang] || L.ko;
+  }
+  sync();
+  document.addEventListener("click", function() { setTimeout(sync, 90); });
+})();
+</script>
+
+</body>
+</html>

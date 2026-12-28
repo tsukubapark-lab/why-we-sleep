@@ -1,0 +1,8 @@
+{
+  "name": "Why we sleep?",
+  "short_name": "Why we sleep?",
+  "display": "standalone",
+  "start_url": "./",
+  "background_color": "#0D0E17",
+  "theme_color": "#0D0E17"
+}
